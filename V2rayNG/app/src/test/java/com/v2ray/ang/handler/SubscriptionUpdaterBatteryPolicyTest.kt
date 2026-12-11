@@ -30,5 +30,8 @@ class SubscriptionUpdaterBatteryPolicyTest {
         assertFalse(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, true))
         assertTrue(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, false))
         assertFalse(EcoPowerPolicy.shouldEnableParallelDnsQuery(false, false))
+        assertFalse(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, false, true))
+        assertFalse(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, true, false))
+        assertTrue(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, false, false))
     }
 }
