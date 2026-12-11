@@ -194,7 +194,7 @@
     <string name="title_pref_is_booted">Conectar após iniciar o dispositivo</string>
     <string name="summary_pref_is_booted">Conecta automaticamente ao servidor selecionado após o dispositivo iniciar. O Android pode restringir inícios em segundo plano.</string>
     <string name="title_system_vpn_settings">Configurações de VPN do sistema</string>
-    <string name="summary_system_vpn_settings">Abra as configurações de VPN do Android para configurar a VPN sempre ativa, se for compatível com este dispositivo.</string>
+    <string name="summary_system_vpn_settings">Abra as configurações de VPN do Android e ative “VPN sempre ativa” e “Bloquear conexões sem VPN”. Se o túnel cair, todos os apps ficarão sem internet até a reconexão ou até desativar o bloqueio.</string>
     <string name="toast_system_vpn_settings_unavailable">As configurações de VPN do sistema estão indisponíveis.</string>
 
 
