@@ -39,6 +39,7 @@ Implemented on the `eco-development` branch:
 - Removed the periodic 3-second traffic-stat polling and speed-updating notification, including its settings toggle and screen on/off hooks. The persistent foreground VPN notification and its stop/restart actions remain.
 - Disabled Xray outbound traffic counters for normal and custom configurations, removing the now-unused counter-query path. Custom user policy fields other than the two traffic-stat flags are preserved.
 - Changed fresh-install core, HEV tunnel, and app log defaults to errors only; removed the full generated runtime-config debug dump.
+- Set the visible application name to `V2RayNG Eco` in the updated locale resources.
 
 Not yet implemented:
 - The adaptive battery policy and 30% threshold.
