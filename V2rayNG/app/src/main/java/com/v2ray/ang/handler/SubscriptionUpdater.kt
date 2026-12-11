@@ -2,9 +2,6 @@ package com.v2ray.ang.handler
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.BatteryManager
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -21,25 +18,6 @@ import com.v2ray.ang.util.LogUtil
 import java.util.concurrent.TimeUnit
 
 object SubscriptionUpdater {
-
-    private const val ECO_LOW_BATTERY_THRESHOLD_PERCENT = 30
-
-    /**
-     * Returns true only when a valid battery reading is at or below Eco's 30% threshold.
-     * Unknown or malformed readings fail open so auto-updates are not indefinitely suppressed.
-     */
-    internal fun isAtOrBelowEcoBatteryThreshold(level: Int, scale: Int): Boolean {
-        if (level < 0 || scale <= 0 || level > scale) return false
-        return level.toLong() * 100L <= scale.toLong() * ECO_LOW_BATTERY_THRESHOLD_PERCENT
-    }
-
-    private fun isEcoBatterySavingActive(context: Context): Boolean {
-        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            ?: return false
-        val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        return isAtOrBelowEcoBatteryThreshold(level, scale)
-    }
 
     // -------------------------------------------------------------------------
     // Public API — the only methods external callers should ever use
@@ -201,7 +179,7 @@ object SubscriptionUpdater {
             // Automatic subscription refresh is optional background work. Defer it at
             // or below 30% battery; manually requested updates are handled by the service
             // and are not gated here. The periodic work remains scheduled for a later cycle.
-            if (isEcoBatterySavingActive(applicationContext)) {
+            if (EcoPowerPolicy.isBatterySavingActive(applicationContext)) {
                 LogUtil.i(AppConfig.TAG, "SubscriptionUpdater: deferred automatic refresh at low battery")
                 return Result.success()
             }
