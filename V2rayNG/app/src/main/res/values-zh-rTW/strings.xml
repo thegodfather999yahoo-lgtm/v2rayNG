@@ -194,7 +194,7 @@
     <string name="title_pref_is_booted">裝置開機後自動連線</string>
     <string name="summary_pref_is_booted">裝置開機後自動連線至所選伺服器。Android 可能會限制背景啟動。</string>
     <string name="title_system_vpn_settings">系統 VPN 設定</string>
-    <string name="summary_system_vpn_settings">開啟 Android VPN 設定，設定永遠開啟的 VPN（若此裝置支援）。</string>
+    <string name="summary_system_vpn_settings">開啟 Android VPN 設定，並啟用「永遠開啟 VPN」及「封鎖未經 VPN 的連線」。若通道中斷，所有應用程式都會失去網路，直到 VPN 重新連線或關閉鎖定模式。</string>
     <string name="toast_system_vpn_settings_unavailable">系統 VPN 設定無法使用。</string>
 
 
