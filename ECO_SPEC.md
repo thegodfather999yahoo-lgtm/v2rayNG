@@ -38,13 +38,13 @@ This fork is being adapted as **V2RayNG Eco**. Preserve upstream functionality a
 Implemented on the `eco-development` branch:
 - Removed the periodic 3-second traffic-stat polling and speed-updating notification, including its settings toggle and screen on/off hooks. The persistent foreground VPN notification and its stop/restart actions remain.
 - Disabled Xray outbound traffic counters for normal and custom configurations, removing the now-unused counter-query path. Custom user policy fields other than the two traffic-stat flags are preserved.
-- A shared 30% battery policy defers automatic subscription refresh (manual refresh is unaffected) and disables parallel DNS queries in generated profiles while low battery is active. The user's saved parallel-DNS preference and DNS server/routing lists are preserved; unknown battery readings fail open.
+- A shared 30% battery policy defers automatic subscription refresh (manual refresh is unaffected) and disables parallel DNS queries in generated profiles while low battery is active or Android reports severe thermal stress (checked only when building a profile; no thermal polling/listener is added). The user's saved parallel-DNS preference and DNS server/routing lists are preserved; unknown battery readings fail open.
 - Changed fresh-install core, HEV tunnel, and app log defaults to errors only; removed the full generated runtime-config debug dump.
 - Set the visible application name to `V2RayNG Eco` in the updated locale resources.
 - The Play Store debug flavor uses the distinct application ID suffix `.eco`, so the fork can be installed alongside the original package without a signature/package collision.
 
 Not yet implemented:
-- Broader adaptive power policy for the running tunnel and optional tasks beyond automatic subscription refresh and parallel-DNS reduction.
+- Broader adaptive power policy for the running tunnel and optional tasks beyond automatic subscription refresh and configuration-time parallel-DNS reduction. Thermal state is not monitored dynamically while a tunnel is running.
 - Bounded DNS candidate testing/selection (separate from the implemented low-battery parallel-query reduction).
 - In-app guidance for enabling/checking Android Always-on VPN + lockdown. The operating-system feature itself is the accepted all-app blocking mechanism; it is not screen-off-only and is not controlled silently by this app.
 - A full audit/removal of other optional background work.
