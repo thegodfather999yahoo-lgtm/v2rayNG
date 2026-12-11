@@ -66,6 +66,7 @@ android {
         }
         create("playstore") {
             dimension = "distribution"
+            applicationIdSuffix = ".eco"
         }
     }
 

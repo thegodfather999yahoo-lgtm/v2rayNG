@@ -40,6 +40,7 @@ Implemented on the `eco-development` branch:
 - Disabled Xray outbound traffic counters for normal and custom configurations, removing the now-unused counter-query path. Custom user policy fields other than the two traffic-stat flags are preserved.
 - Changed fresh-install core, HEV tunnel, and app log defaults to errors only; removed the full generated runtime-config debug dump.
 - Set the visible application name to `V2RayNG Eco` in the updated locale resources.
+- The Play Store debug flavor uses the distinct application ID suffix `.eco`, so the fork can be installed alongside the original package without a signature/package collision.
 
 Not yet implemented:
 - The adaptive battery policy and 30% threshold.
