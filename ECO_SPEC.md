@@ -38,12 +38,13 @@ This fork is being adapted as **V2RayNG Eco**. Preserve upstream functionality a
 Implemented on the `eco-development` branch:
 - Removed the periodic 3-second traffic-stat polling and speed-updating notification, including its settings toggle and screen on/off hooks. The persistent foreground VPN notification and its stop/restart actions remain.
 - Disabled Xray outbound traffic counters for normal and custom configurations, removing the now-unused counter-query path. Custom user policy fields other than the two traffic-stat flags are preserved.
+- Automatic subscription refresh is deferred when a valid battery reading is at or below 30%; manually requested refreshes are unaffected. The periodic task remains scheduled for a later cycle.
 - Changed fresh-install core, HEV tunnel, and app log defaults to errors only; removed the full generated runtime-config debug dump.
 - Set the visible application name to `V2RayNG Eco` in the updated locale resources.
 - The Play Store debug flavor uses the distinct application ID suffix `.eco`, so the fork can be installed alongside the original package without a signature/package collision.
 
 Not yet implemented:
-- The adaptive battery policy and 30% threshold.
+- Broader adaptive power policy for the running tunnel and optional tasks beyond automatic subscription refresh.
 - Bounded DNS candidate testing/selection.
 - Screen-off blocking for all apps.
 - A full audit/removal of other optional background work.
