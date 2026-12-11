@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
 
 /**
  * Central Eco policy for optional work that can be reduced at low battery.
@@ -28,8 +30,20 @@ object EcoPowerPolicy {
         return isAtOrBelowLowBatteryThreshold(level, scale)
     }
 
+    /**
+     * Read the current Android thermal status only when building a configuration.
+     * No listener or polling is registered, so this adds no background monitoring.
+     */
+    fun isThermalSavingActive(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            ?: return false
+        return powerManager.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+    }
+
     internal fun shouldEnableParallelDnsQuery(
         userEnabled: Boolean,
         batterySavingActive: Boolean,
-    ): Boolean = userEnabled && !batterySavingActive
+        thermalSavingActive: Boolean = false,
+    ): Boolean = userEnabled && !batterySavingActive && !thermalSavingActive
 }
