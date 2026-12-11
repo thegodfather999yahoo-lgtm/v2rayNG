@@ -46,7 +46,7 @@ Implemented on the `eco-development` branch:
 Not yet implemented:
 - Broader adaptive power policy for the running tunnel and optional tasks beyond automatic subscription refresh and configuration-time parallel-DNS reduction. Thermal state is not monitored dynamically while a tunnel is running.
 - Bounded DNS candidate testing/selection (separate from the implemented low-battery parallel-query reduction).
-- In-app guidance for enabling/checking Android Always-on VPN + lockdown. The operating-system feature itself is the accepted all-app blocking mechanism; it is not screen-off-only and is not controlled silently by this app.
+- Runtime verification of Android Always-on VPN + lockdown on a physical device. Settings now explains that the user must enable both Always-on VPN and Block connections without VPN, and warns that all apps lose internet if the tunnel disconnects. The operating-system feature is system-wide, not screen-off-only, and is not controlled silently by this app.
 - A full audit/removal of other optional background work.
 
 Validation:
