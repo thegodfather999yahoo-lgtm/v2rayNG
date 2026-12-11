@@ -194,7 +194,7 @@
     <string name="title_pref_is_booted">Cihaz açılanda qoşul</string>
     <string name="summary_pref_is_booted">Cihaz işə düşdükdən sonra avtomatik olaraq seçilmiş serverə qoşulun. Android fonda başladılmanı məhdudlaşdıra bilər.</string>
     <string name="title_system_vpn_settings">Sistem VPN tənzimləmələri</string>
-    <string name="summary_system_vpn_settings">Bu cihaz dəstəkləyirsə, Həmişə açıq VPN-i konfiqurasiya etmək üçün Android VPN tənzimləmələrini açın.</string>
+    <string name="summary_system_vpn_settings">Android VPN tənzimləmələrini açın və “Həmişə açıq VPN” ilə “VPN olmadan bağlantıları blokla” seçimlərini aktiv edin. Tunel kəsilərsə, yenidən qoşulana və ya bloklama söndürülənə qədər bütün tətbiqlərin interneti kəsilir.</string>
     <string name="toast_system_vpn_settings_unavailable">Sistem VPN tənzimləmələri əlçatmazdır.</string>
 
 
