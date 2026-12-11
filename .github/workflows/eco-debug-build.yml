@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: eco-debug-${{ github.ref }}
-  cancel-in-progress: false
+  # Keep only the newest branch build; stale queued/running APK builds are not useful.
+  cancel-in-progress: true
 
 jobs:
   build-debug:
