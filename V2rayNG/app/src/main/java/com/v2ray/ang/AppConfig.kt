@@ -184,7 +184,7 @@ object AppConfig {
     const val DEFAULT_SOCKS_ENABLE_UDP = true
     const val DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD = "1"
     const val DEFAULT_VPN_BYPASS_LAN = "1"
-    const val DEFAULT_HEV_TUNNEL_LOGLEVEL = "warn"
+    const val DEFAULT_HEV_TUNNEL_LOGLEVEL = "error"
     const val DEFAULT_MUX_XUDP_CONCURRENCY = "8"
 
     /** Message constants for communication. */
