@@ -35,4 +35,16 @@ This fork is being adapted as **V2RayNG Eco**. Preserve upstream functionality a
 
 ## Current status
 
-This file records the agreed scope. It does not claim that the runtime features have been implemented or tested yet.
+Implemented on the `eco-development` branch:
+- Removed the periodic 3-second traffic-stat polling and speed-updating notification, including its settings toggle and screen on/off hooks. The persistent foreground VPN notification and its stop/restart actions remain.
+- Changed fresh-install core, HEV tunnel, and app log defaults to errors only; removed the full generated runtime-config debug dump.
+
+Not yet implemented:
+- The adaptive battery policy and 30% threshold.
+- Bounded DNS candidate testing/selection.
+- Screen-off blocking for all apps.
+- A full audit/removal of other optional background work.
+
+Validation:
+- GitHub Actions builds are running for the branch. Do not treat the APK or these changes as verified until the latest branch-head workflow passes.
+- VPN lifecycle and screen-off behavior still require physical-device/emulator testing.
