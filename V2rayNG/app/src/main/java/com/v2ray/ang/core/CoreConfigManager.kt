@@ -917,8 +917,13 @@ object CoreConfigManager {
         v2rayConfig.dns?.serveStale = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_SERVE_STALE, false) == true
         val userEnabledParallelDns = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false) == true
         val batterySavingActive = EcoPowerPolicy.isBatterySavingActive(configContext.context)
+        val thermalSavingActive = EcoPowerPolicy.isThermalSavingActive(configContext.context)
         v2rayConfig.dns?.enableParallelQuery =
-            EcoPowerPolicy.shouldEnableParallelDnsQuery(userEnabledParallelDns, batterySavingActive)
+            EcoPowerPolicy.shouldEnableParallelDnsQuery(
+                userEnabled = userEnabledParallelDns,
+                batterySavingActive = batterySavingActive,
+                thermalSavingActive = thermalSavingActive,
+            )
 
         v2rayConfig.routing.rules.add(
             0,
