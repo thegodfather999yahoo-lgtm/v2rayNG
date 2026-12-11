@@ -194,7 +194,7 @@
     <string name="title_pref_is_booted">Автоподключение при загрузке устройства</string>
     <string name="summary_pref_is_booted">Автоматически подключаться к выбранному серверу после загрузки устройства. Android может ограничивать запуск в фоне.</string>
     <string name="title_system_vpn_settings">Системные настройки VPN</string>
-    <string name="summary_system_vpn_settings">Открыть настройки VPN в Android для включения постоянного VPN-подключения, если устройство его поддерживает</string>
+    <string name="summary_system_vpn_settings">Откройте настройки VPN Android и включите «Постоянная VPN» и «Блокировать подключения без VPN». При обрыве туннеля интернет отключится во всех приложениях до восстановления соединения или отключения блокировки.</string>
     <string name="toast_system_vpn_settings_unavailable">Системные настройки VPN недоступны.</string>
 
 
