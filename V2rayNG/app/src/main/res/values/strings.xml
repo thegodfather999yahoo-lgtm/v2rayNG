@@ -194,7 +194,7 @@
     <string name="title_pref_is_booted">Connect after device boot</string>
     <string name="summary_pref_is_booted">Automatically connect to the selected server after the device starts. Android may restrict background starts.</string>
     <string name="title_system_vpn_settings">System VPN settings</string>
-    <string name="summary_system_vpn_settings">Open Android VPN settings to configure Always-on VPN, if supported by this device.</string>
+    <string name="summary_system_vpn_settings">Open Android VPN settings and enable Always-on VPN plus “Block connections without VPN”. If the tunnel disconnects, all apps lose internet until it reconnects or lockdown is disabled.</string>
     <string name="toast_system_vpn_settings_unavailable">System VPN settings are unavailable.</string>
 
 
