@@ -16,6 +16,7 @@ import com.v2ray.ang.enums.CoreResolvedType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.handler.EcoPowerPolicy
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
@@ -914,7 +915,10 @@ object CoreConfigManager {
             disableFallbackIfMatch = true,
         )
         v2rayConfig.dns?.serveStale = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_SERVE_STALE, false) == true
-        v2rayConfig.dns?.enableParallelQuery = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false) == true
+        val userEnabledParallelDns = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false) == true
+        val batterySavingActive = EcoPowerPolicy.isBatterySavingActive(configContext.context)
+        v2rayConfig.dns?.enableParallelQuery =
+            EcoPowerPolicy.shouldEnableParallelDnsQuery(userEnabledParallelDns, batterySavingActive)
 
         v2rayConfig.routing.rules.add(
             0,
