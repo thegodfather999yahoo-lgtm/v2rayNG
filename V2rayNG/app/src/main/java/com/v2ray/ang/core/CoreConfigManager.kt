@@ -25,6 +25,22 @@ import com.v2ray.ang.util.PackageUidResolver
 import com.v2ray.ang.util.Utils
 
 object CoreConfigManager {
+    internal fun stripTrafficStatisticsFromCustomConfig(json: JsonObject) {
+        json.remove("stats")
+        json.get("policy")?.takeIf { it.isJsonObject }?.asJsonObject?.let { policy ->
+            policy.get("system")?.takeIf { it.isJsonObject }?.asJsonObject?.let { system ->
+                system.remove("statsOutboundUplink")
+                system.remove("statsOutboundDownlink")
+                if (system.entrySet().isEmpty()) {
+                    policy.remove("system")
+                }
+            }
+            if (policy.entrySet().isEmpty()) {
+                json.remove("policy")
+            }
+        }
+    }
+
     private var initConfigCache: String? = null
     private var initConfigCacheWithTun: String? = null
 
@@ -100,20 +116,7 @@ object CoreConfigManager {
 
         val json = JsonUtil.parseString(raw)?.takeIf { it.isJsonObject }?.asJsonObject ?: return result
 
-        // Traffic statistics are not collected in Eco; preserve unrelated custom policy fields.
-        json.remove("stats")
-        json.get("policy")?.takeIf { it.isJsonObject }?.asJsonObject?.let { policy ->
-            policy.get("system")?.takeIf { it.isJsonObject }?.asJsonObject?.let { system ->
-                system.remove("statsOutboundUplink")
-                system.remove("statsOutboundDownlink")
-                if (system.entrySet().isEmpty()) {
-                    policy.remove("system")
-                }
-            }
-            if (policy.entrySet().isEmpty()) {
-                json.remove("policy")
-            }
-        }
+        stripTrafficStatisticsFromCustomConfig(json)
 
         if (!needTun()) {
             return JsonUtil.toJsonPretty(json)?.let { ConfigResult(true, configContext.guid, it) } ?: result
