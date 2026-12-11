@@ -24,11 +24,11 @@ class SubscriptionUpdaterBatteryPolicyTest {
         assertFalse(EcoPowerPolicy.isAtOrBelowLowBatteryThreshold(10, 0))
         assertFalse(EcoPowerPolicy.isAtOrBelowLowBatteryThreshold(101, 100))
     }
+
     @Test
     fun `parallel DNS queries are disabled only when battery saving is active`() {
         assertFalse(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, true))
         assertTrue(EcoPowerPolicy.shouldEnableParallelDnsQuery(true, false))
         assertFalse(EcoPowerPolicy.shouldEnableParallelDnsQuery(false, false))
     }
-
 }
