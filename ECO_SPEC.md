@@ -46,9 +46,10 @@ Implemented on the `eco-development` branch:
 Not yet implemented:
 - Broader adaptive power policy for the running tunnel and optional tasks beyond automatic subscription refresh.
 - Bounded DNS candidate testing/selection.
-- Screen-off blocking for all apps.
+- In-app guidance for enabling/checking Android Always-on VPN + lockdown. The operating-system feature itself is the accepted all-app blocking mechanism; it is not screen-off-only and is not controlled silently by this app.
 - A full audit/removal of other optional background work.
 
 Validation:
 - GitHub Actions builds are running for the branch. Do not treat the APK or these changes as verified until the latest branch-head workflow passes.
-- VPN lifecycle and screen-off behavior still require physical-device/emulator testing.
+- Android Always-on VPN + lockdown behavior still requires physical-device testing (enable it in Android Settings, verify all-app blocking while connected and disconnected, and verify recovery after disabling lockdown). This is system-wide, not screen-off-only.
+- DNS candidate selection is not implemented; existing user-configured remote/domestic DNS lists and routing rules must be preserved by any future bounded selector.
