@@ -194,7 +194,7 @@
     <string name="title_pref_is_booted">الاتصال بعد إقلاع الجهاز</string>
     <string name="summary_pref_is_booted">الاتصال تلقائياً بالخادم المحدد بعد إقلاع الجهاز. قد يقيّد Android بدء التشغيل في الخلفية.</string>
     <string name="title_system_vpn_settings">إعدادات VPN للنظام</string>
-    <string name="summary_system_vpn_settings">فتح إعدادات VPN في Android لإعداد VPN الدائم، إذا كان الجهاز يدعمه.</string>
+    <string name="summary_system_vpn_settings">افتح إعدادات VPN في Android وفعّل «VPN الدائم» و«حظر الاتصالات بدون VPN». إذا انقطع النفق، ينقطع الإنترنت عن كل التطبيقات إلى أن يعود الاتصال أو تعطل الحظر.</string>
     <string name="toast_system_vpn_settings_unavailable">إعدادات VPN للنظام غير متاحة.</string>
 
 
