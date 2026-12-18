@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `51534380231e79fec748a8e1ea58d62f20ecda2f`
+- Current recorded branch HEAD before this log update: `eeb71e0add08a1e4a8180852fc6ad11ab91679d7`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: vendored the Shizzi Go datapath into `V2rayNG/datapath`, removed IPv6 protocol registration/routes from its production stack, added an IPv4-only protocol-family regression test, and added a dedicated Go CI workflow. Code commit: `97ad5aaf753c0019e62e4da268c5faa1d8abca58`; CI workflow commit: `51534380231e79fec748a8e1ea58d62f20ecda2f`.
+- Latest continuation: updated both technical notes and project control record after vendoring the Shizzi Go datapath and adding an IPv4-only regression test/CI workflow. Datapath commit: `97ad5aaf753c0019e62e4da268c5faa1d8abca58`; CI commit: `51534380231e79fec748a8e1ea58d62f20ecda2f`.
 
 ---
 
@@ -111,6 +111,7 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 - Added `ipv4_only_test.go`, which exercises the shared production protocol-stack factory and asserts IPv4 routing exists while IPv6 routing is unavailable.
 - Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3. The workflow was queried immediately after the push and no run was yet listed; do not claim the test passed.
 - Still not implemented: gomobile AAR build/Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. No Go test, Gradle build, APK build, or physical-device test has been confirmed.
+- Updated `HOTSPOT_INTEGRATION_NOTES.md` to reflect the new source-level datapath work and avoid stale statements that no Go datapath source exists.
 - The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
 - **Not run:** `./gradlew :app:compilePlaystoreDebugKotlin` — same blocker.
