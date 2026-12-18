@@ -9,9 +9,10 @@ type rawConnSpy struct {
 	controlCalls int
 }
 
-func (r *rawConnSpy) Control(fn func(fd uintptr) error) error {
+func (r *rawConnSpy) Control(fn func(fd uintptr)) error {
 	r.controlCalls++
-	return fn(0)
+	fn(0)
+	return nil
 }
 
 func (r *rawConnSpy) Read(fn func(fd uintptr) bool) error  { return nil }
