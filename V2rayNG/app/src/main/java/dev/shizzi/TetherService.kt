@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.Keep
 import org.json.JSONObject
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
  * Shizuku UserService entry point. The helper owns the privileged TestNetwork,
@@ -15,6 +16,28 @@ import org.json.JSONObject
 class TetherService : ITetherService.Stub() {
     private val shellContext: Context by lazy { asShellContext(acquireSystemContext()) }
     private val engine: VpnHotspotEngine by lazy { VpnHotspotEngine(shellContext) }
+
+    init {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // The helper deliberately uses a small set of Android system APIs that are
+            // hidden from the public SDK. Exempt only the exact framework classes used
+            // by the shell context, TestNetwork, tethering, and Wi-Fi control paths.
+            check(
+                HiddenApiBypass.addHiddenApiExemptions(
+                    "Landroid/app/ActivityThread;",
+                    "Landroid/app/ContextImpl;",
+                    "Landroid/content/AttributionSource;",
+                    "Landroid/net/TestNetworkManager;",
+                    "Landroid/net/LinkProperties;",
+                    "Landroid/net/LinkAddress;",
+                    "Landroid/net/TetheringManager;",
+                    "Landroid/net/wifi/WifiManager;",
+                )
+            ) {
+                "Unable to enable the required Android system API access for Hotspot"
+            }
+        }
+    }
 
     @Volatile
     private var loggingEnabled = true
