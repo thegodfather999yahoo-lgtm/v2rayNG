@@ -37,6 +37,8 @@ internal object HotspotServicePolicy {
         return runCatching { InetAddress.getByName(value) as? Inet4Address }.getOrNull()
     }
 
+    // Kotlin raw strings require one backslash for regex escapes; doubled escapes
+    // would match literal backslashes and silently miss Android tethering state lines.
     private val tetheredStateLine = Regex("""^\s*\S+\s+-\s+TetheredState\s+-""")
     private val wifiInterface = Regex("""\b(wlan\d+|ap\d+|swlan\d+)\b""")
     private val upstreamHints = listOf(
