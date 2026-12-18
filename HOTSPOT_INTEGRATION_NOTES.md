@@ -349,3 +349,12 @@ The current `TetherService.start()` always calls `HotspotServicePolicy.start(eng
 The actual session engine is absent from the target branch. The upstream implementation is a multi-class dependency chain, not a single `TetherService.kt` copy. Its source currently includes dual-stack TUN/DNS behavior and optional modes that can run without a VPN; those must be removed or constrained before reuse. No code change in this audit claims to implement task 5.
 
 The most recent target app packaging run `50360693568` completed gomobile binding but failed at lint because `routing_settings_enable_rule` is missing from Pashto resources. APK assembly and artifact upload were skipped.
+
+
+## Additional Go datapath fail-closed guard (2026-12-18)
+
+The embedded datapath previously treated network handle 0 as permission to use the process default network. That is unsafe for this product: hotspot forwarding is required to use the active VPN, never the physical underlay. The target datapath now rejects every new socket dial while its VPN network handle is unbound, including after an explicit reset to 0. Existing sockets are not retroactively rerouted by this guard; the Android watchdog must still stop Wi-Fi tethering first and tear down the session on VPN loss.
+
+Regression tests were added for both initial unbound state and reset-after-binding. Commits: `40f43865fe8bb50055bec38c7ce3af28f8217260`, `5a0380e5d0be49f44be113da87e2c9b1bdd26e0e`.
+
+CI runs triggered: Go datapath run `50365348415` and Android packaging run `50365348468`; both were queued at the last observation. Do not mark the change verified until Actions reports success. This guard alone does not implement the Android TestNetwork/TUN session, VPN locator/watchdog, Wi-Fi tethering selection, or upstream verification.
