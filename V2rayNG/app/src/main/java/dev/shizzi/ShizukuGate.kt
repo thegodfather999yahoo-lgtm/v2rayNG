@@ -67,6 +67,6 @@ internal fun resolveShizukuState(
 ): ShizukuState = when {
     !binderLive && isInstalled -> ShizukuState.NotRunning
     !binderLive -> ShizukuState.NotInstalled
-    !permissionGranted -> ShizukuState.PermissionRequired
+    !permissionGranted || uid < 0 -> ShizukuState.PermissionRequired
     else -> ShizukuState.Ready(uid, uid == 0)
 }
