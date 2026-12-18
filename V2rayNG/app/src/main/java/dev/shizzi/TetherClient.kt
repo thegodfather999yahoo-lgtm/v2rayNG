@@ -18,6 +18,7 @@ import rikka.shizuku.Shizuku
 class TetherClient(context: Context) {
     private val appContext = context.applicationContext
     private val bindMutex = Mutex()
+    private val operationMutex = Mutex()
     @Volatile private var remote: ITetherService? = null
     @Volatile private var pending: CompletableDeferred<ITetherService>? = null
     @Volatile private var deathRecipient: IBinder.DeathRecipient? = null
@@ -58,13 +59,17 @@ class TetherClient(context: Context) {
     }
 
     suspend fun contractVersion(): Int = withContext(Dispatchers.IO) {
-        requireService().contractVersion.also(::verifyContract)
+        operationMutex.withLock {
+            requireService().contractVersion.also(::verifyContract)
+        }
     }
 
     suspend fun status(): String = withContext(Dispatchers.IO) {
-        val service = requireService()
-        verifyContract(service.contractVersion)
-        service.status
+        operationMutex.withLock {
+            val service = requireService()
+            verifyContract(service.contractVersion)
+            service.status
+        }
     }
 
     suspend fun start(
@@ -72,28 +77,36 @@ class TetherClient(context: Context) {
         vpnMode: String = "ALWAYS",
         dnsServers: String = "",
     ): String = withContext(Dispatchers.IO) {
-        val service = requireService()
-        verifyContract(service.contractVersion)
-        service.start(logging, vpnMode, "OFF", true, dnsServers)
+        operationMutex.withLock {
+            val service = requireService()
+            verifyContract(service.contractVersion)
+            service.start(logging, vpnMode, "OFF", true, dnsServers)
+        }
     }
 
     suspend fun stop(): String = withContext(Dispatchers.IO) {
-        val service = requireService()
-        verifyContract(service.contractVersion)
-        service.stop()
+        operationMutex.withLock {
+            val service = requireService()
+            verifyContract(service.contractVersion)
+            service.stop()
+        }
     }
 
     suspend fun releaseOrphanedDownstream(types: Array<String>): String? =
         withContext(Dispatchers.IO) {
-            val service = requireService()
-            verifyContract(service.contractVersion)
-            service.releaseOrphanedDownstream(types)
+            operationMutex.withLock {
+                val service = requireService()
+                verifyContract(service.contractVersion)
+                service.releaseOrphanedDownstream(types)
+            }
         }
 
     suspend fun setLogging(enabled: Boolean) = withContext(Dispatchers.IO) {
-        val service = requireService()
-        verifyContract(service.contractVersion)
-        service.setLogging(enabled)
+        operationMutex.withLock {
+            val service = requireService()
+            verifyContract(service.contractVersion)
+            service.setLogging(enabled)
+        }
     }
 
     private suspend fun requireService(): ITetherService = bindMutex.withLock {
@@ -152,10 +165,14 @@ class TetherClient(context: Context) {
     }
 
     suspend fun stopAndUnbind(): String = withContext(Dispatchers.IO) {
-        try {
-            stop()
-        } finally {
-            unbind(remove = true)
+        operationMutex.withLock {
+            try {
+                val service = requireService()
+                verifyContract(service.contractVersion)
+                service.stop()
+            } finally {
+                unbind(remove = true)
+            }
         }
     }
 
