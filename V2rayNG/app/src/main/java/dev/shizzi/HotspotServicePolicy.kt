@@ -37,6 +37,31 @@ internal object HotspotServicePolicy {
         return runCatching { InetAddress.getByName(value) as? Inet4Address }.getOrNull()
     }
 
+    private val tetheredStateLine = Regex("""^\\s*\\S+\\s+-\\s+TetheredState\\s+-""")
+    private val wifiInterface = Regex("""\\b(wlan\\d+|ap\\d+|swlan\\d+)\\b""")
+    private val upstreamHints = listOf(
+        "current upstream interface(s):",
+        "current upstream:",
+        "selected upstream:",
+        "upstream network:",
+        "mCurrentUpstream",
+    )
+    private val upstreamInterface =
+        Regex("""\\b(testtun\\d+|wlan\\d+|rmnet[a-z_]*\\d*|eth\\d+|ap\\d+|swlan\\d+)\\b""")
+
+    fun hasWifiDownstream(output: String): Boolean =
+        output.lineSequence().any { line ->
+            tetheredStateLine.containsMatchIn(line) && wifiInterface.containsMatchIn(line)
+        }
+
+    fun parseUpstreams(output: String): List<String> =
+        output.lineSequence()
+            .map(String::trim)
+            .filter { line -> upstreamHints.any { line.startsWith(it, ignoreCase = true) } }
+            .flatMap { line -> upstreamInterface.findAll(line).map { it.value } }
+            .distinct()
+            .toList()
+
     fun isSoleUpstream(expected: String, observed: List<String>): Boolean =
         observed.size == 1 && observed.single() == expected
 
