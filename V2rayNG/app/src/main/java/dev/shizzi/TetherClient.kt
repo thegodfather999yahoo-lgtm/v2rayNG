@@ -43,13 +43,12 @@ class TetherClient(context: Context) {
                 pending?.completeExceptionally(IllegalStateException("Shizuku returned a null binder"))
                 return
             }
-            if (!observeDeath(service)) {
+            if (!attachRemote(service)) {
                 pending?.completeExceptionally(
                     IllegalStateException("Shizuku UserService binder died during connection"),
                 )
                 return
             }
-            remote = service
             pending?.complete(service)
         }
 
@@ -139,16 +138,25 @@ class TetherClient(context: Context) {
         }
     }
 
+    /**
+     * Installs the death recipient and publishes the remote binder under the same monitor.
+     * Binder death callbacks take this monitor too, so a death between linkToDeath and
+     * publication cannot clear an empty remote and then leave a dead binder published.
+     */
     @Synchronized
-    private fun observeDeath(service: ITetherService): Boolean {
+    private fun attachRemote(service: ITetherService): Boolean {
+        val binder = service.asBinder()
         val recipient = IBinder.DeathRecipient {
             synchronized(this@TetherClient) {
                 if (clearRemote()) onServiceLost?.invoke()
             }
         }
-        return runCatching { service.asBinder().linkToDeath(recipient, 0) }
-            .onSuccess { deathRecipient = recipient }
-            .isSuccess
+        if (!runCatching { binder.linkToDeath(recipient, 0) }.getOrDefault(false)) {
+            return false
+        }
+        deathRecipient = recipient
+        remote = service
+        return true
     }
 
     private fun verifyContract(remoteVersion: Int) {
