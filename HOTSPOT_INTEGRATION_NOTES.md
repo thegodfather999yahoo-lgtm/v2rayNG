@@ -469,3 +469,12 @@ Unregister now marks the monitor inactive and cancels pending handover work whil
 - Hotspot resource cleanup is now retryable and ownership-preserving: failed datapath stop, TestNetwork teardown, keep-alive unregister, TUN close, or test-network preference reset must not silently discard the resource handle. Cleanup continues until the downstream is confirmed down and the owned resources are released.
 - DNS provider catalog placeholder removal does not remove active DNS functionality. Active DNS settings/parsing remain in the existing settings/configuration path; the app's remote, domestic, and VPN DNS preferences were not removed.
 - The complete reliability audit is still in progress. Latest Android build run 50380443735 targets commit aab027f670d3dca281538ce7e5d63b4dd1826cf7; no success should be inferred while it is pending. Device-level checks remain required for MIUI hidden APIs, actual DNS, battery, tethering, and VPN handover behavior.
+
+
+### Android lint correction — 2026-12-18
+
+- Workflow `50380443735` reached Gradle unit tests, Kotlin compilation, and APK assembly, but failed at `:app:lintPlaystoreDebug` because `LinkProperties()` is API 29+ while minSdk is 24.
+- Added `@RequiresApi(Build.VERSION_CODES.Q)` to the hidden TestNetwork setup helper. The runtime engine gate requires Android 12+, so the method is not reached on unsupported releases.
+- Fix commit: `fe672feca6432d2e5bc4a840bb2864c6c9a2460c`.
+- Revalidation workflow: `50382416114`; currently running. APK ABI verification and artifact upload are not yet confirmed.
+- Physical-device verification on MIUI remains outstanding.
