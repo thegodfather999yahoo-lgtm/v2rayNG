@@ -126,10 +126,9 @@ class TetherClient(context: Context) {
             override fun onServiceDisconnected(name: ComponentName?) {
                 synchronized(this@TetherClient) {
                     if (!attempts.isActive(attempt)) return
-                    if (clearRemote()) onServiceLost?.invoke()
-                    attempt.deferred.completeExceptionally(
-                        IllegalStateException("Shizuku UserService disconnected"),
-                    )
+                    val wasBound = remote != null || deathRecipient != null
+                    invalidateAttempt(attempt, remove = true)
+                    if (wasBound) onServiceLost?.invoke()
                 }
             }
         }
