@@ -270,3 +270,32 @@ This document records source inspection only. It is not evidence that the Hotspo
 6. POCO X4 GT/MIUI physical-device validation: pending.
 
 The produced APKs are debug artifacts, not a release-signed or device-tested build. The current packaging hardening workflow runs are still in progress; the already-published successful artifact was separately downloaded and inspected.
+
+
+## Task 3 — Shizuku UserService / AIDL / binding implementation (2026-12-18)
+
+### Implemented and committed
+
+- Replaced the oversized Shizzi AIDL surface with the Wi-Fi-hotspot contract required by this project: start, stop, status, logging, orphan-release, contract version, and destroy. USB/Ethernet/APEX install/reboot/probe controls are deliberately excluded.
+- Added `dev.shizzi.TetherService`, a no-argument Shizuku UserService binder implementation, with a versioned contract and explicit JSON status.
+- Added `TetherClient` to own the app-side Shizuku UserService binding, permission preflight, bind timeout, contract-version validation, binder-death recipient, serialized operations, and stop/unbind cleanup.
+- Added `ShizukuGate` to distinguish Shizuku not installed, not running, permission required, and authorized shell/root UID states, plus an explicit permission request entry point.
+- Added deterministic tests for fail-closed start/stop behavior and Shizuku availability/permission classification.
+- Existing manifest already contains the Shizuku provider and API permission; no duplicate manifest entry was added. Existing Shizuku API/provider dependencies were reused.
+- The helper deliberately reports ERROR and refuses to start while the VPN-protected TUN/tethering engine is not wired. It never reports ACTIVE or pretends hotspot routing works. Actual engine integration belongs to task 5.
+
+### Commits
+
+- AIDL contract: `da04d9ee98bf444e72824de7fc0d0b901508b0da`
+- helper policy: `5e8b504e9c516e1f51c053a1d5c178f43be0e48e`
+- UserService: `5de542aada16560d0f6469c28fab063eddecc109`, signature correction `6c0cbef27f588a691494355b24f3b7ef5a2b8c3e`
+- Shizuku gate: `2220f195bd7a8c235106b946ed1bfba2a4c9249b`, testable classifier `450607e949cb0e07aa6710dd1510b10eab58ca34`
+- binding client: `d4171a6c1df69b5cb6ddf8b3825893b44e9e92ff`, binder cleanup `6207151a1d86355b80e398fb8207548f99506c3d`, serialized lifecycle `a2f104d4a01eefad954cbc8513c0dcc4c23d40a9`, callback synchronization `cdc2a4e4637bddc6f90f1b2f7fda04e41cc164f1`
+- tests: `ab29c5edeaaab6e5f27412029ea167895fa027f9`, `7762050d8a41b4384bb9a3c027e8ef363f26b624`
+- CI validation command now includes `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`; concurrency hardening commit `ed12249fa6379d56ca0ee19f713ecdc9da5876f2`, lint addition `0a87e519cbbe10441c7eeb1cbed793f9a44b055c`.
+
+### Verification status
+
+- **Not yet verified on branch HEAD:** the latest workflow run for the final code is queued/pending as of this update. Earlier runs were cancelled by the workflow concurrency guard; do not count them as build success.
+- **Not run:** emulator/physical-device Shizuku permission grant, shell UserService binding, binder death/rebind, repeated start/stop, and helper teardown. This requires an Android device/emulator with Shizuku running; no device session is available here.
+- Task 3 source implementation is committed, but mark it fully complete only after CI passes and the required device lifecycle scenarios pass. Task 5 still owns the actual protected tethering engine.
