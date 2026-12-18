@@ -46,6 +46,13 @@ class HotspotServicePolicyTest {
     }
 
     @Test
+    fun cleanupRetriesWhileDownstreamOrOwnedResourcesRemain() {
+        assertTrue(HotspotServicePolicy.shouldRetryCleanup(downstreamMayBeUp = true, resourcesReleased = false))
+        assertTrue(HotspotServicePolicy.shouldRetryCleanup(downstreamMayBeUp = false, resourcesReleased = false))
+        assertFalse(HotspotServicePolicy.shouldRetryCleanup(downstreamMayBeUp = false, resourcesReleased = true))
+    }
+
+    @Test
     fun repeatedStopIsIdempotent() {
         val first = HotspotServicePolicy.stop()
         val second = HotspotServicePolicy.stop()
