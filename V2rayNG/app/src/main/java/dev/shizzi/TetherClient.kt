@@ -20,7 +20,7 @@ class TetherClient(context: Context) {
     private val bindMutex = Mutex()
     private val operationMutex = Mutex()
     @Volatile private var remote: ITetherService? = null
-    @Volatile private var activeAttempt: BindAttempt? = null
+    private val attempts = BindAttemptRegistry<BindAttempt>()
     @Volatile private var deathRecipient: IBinder.DeathRecipient? = null
 
     @Volatile
@@ -105,7 +105,7 @@ class TetherClient(context: Context) {
         attempt.connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                 synchronized(this@TetherClient) {
-                    if (activeAttempt !== attempt) return
+                    if (!attempts.isActive(attempt)) return
                     val service = binder?.let { ITetherService.Stub.asInterface(it) }
                     if (service == null) {
                         attempt.deferred.completeExceptionally(
@@ -125,7 +125,7 @@ class TetherClient(context: Context) {
 
             override fun onServiceDisconnected(name: ComponentName?) {
                 synchronized(this@TetherClient) {
-                    if (activeAttempt !== attempt) return
+                    if (!attempts.isActive(attempt)) return
                     if (clearRemote()) onServiceLost?.invoke()
                     attempt.deferred.completeExceptionally(
                         IllegalStateException("Shizuku UserService disconnected"),
@@ -134,7 +134,7 @@ class TetherClient(context: Context) {
             }
         }
 
-        synchronized(this) { activeAttempt = attempt }
+        attempts.activate(attempt)
         try {
             Shizuku.bindUserService(args, attempt.connection)
             val bound = try {
@@ -147,7 +147,7 @@ class TetherClient(context: Context) {
                 )
             }
             val stillCurrent = synchronized(this) {
-                activeAttempt === attempt && remote === bound && bound.asBinder().pingBinder()
+                attempts.isActive(attempt) && remote === bound && bound.asBinder().pingBinder()
             }
             check(stillCurrent) { "Shizuku UserService binding was cancelled or became stale" }
             verifyContract(bound.contractVersion)
@@ -198,8 +198,7 @@ class TetherClient(context: Context) {
 
     @Synchronized
     private fun invalidateAttempt(attempt: BindAttempt, remove: Boolean) {
-        if (activeAttempt !== attempt) return
-        activeAttempt = null
+        if (!attempts.invalidate(attempt)) return
         clearRemote()
         attempt.deferred.completeExceptionally(
             IllegalStateException("Shizuku UserService binding was invalidated"),
@@ -209,9 +208,13 @@ class TetherClient(context: Context) {
 
     @Synchronized
     private fun invalidateActiveAttempt(remove: Boolean) {
-        val attempt = activeAttempt
+        val attempt = attempts.invalidateActive()
         if (attempt != null) {
-            invalidateAttempt(attempt, remove)
+            clearRemote()
+            attempt.deferred.completeExceptionally(
+                IllegalStateException("Shizuku UserService binding was invalidated"),
+            )
+            runCatching { Shizuku.unbindUserService(args, attempt.connection, remove) }
         } else {
             clearRemote()
         }
