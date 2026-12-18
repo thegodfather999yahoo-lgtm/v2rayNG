@@ -501,3 +501,10 @@ Unregister now marks the monitor inactive and cancels pending handover work whil
 - Run `50384886425` built the ARM64 combined AAR, compiled Kotlin, passed unit tests, and assembled the APK, but failed Lint at the `setupTestNetwork` call. Lint did not treat Kotlin `check(Build.VERSION.SDK_INT >= Q)` as a guard.
 - Changed the guard to an explicit `if (Build.VERSION.SDK_INT < Q) error(...)` before invoking the API-29 helper. Commit: `eeafa9031e02cea1fcf9ab7adca1743fd456506e`.
 - Awaiting a new CI run; no verified APK artifact is available yet.
+
+
+### API 30 guard for TestNetwork keep-alive — 2026-12-18
+
+- Run `50386246917` passed native HEV/AAR creation, Kotlin compilation, unit tests, and APK assembly, but Lint failed because `NetworkRequest.Builder.clearCapabilities()` requires API 30.
+- Added an explicit `SDK_INT < R` early-exit guard directly inside `requestTestNetworkKeepAlive()` before calling the API. Commit: `51cce13b748c0ac9cb55151e8996e6af853bacdb`.
+- Awaiting exact-commit Lint, APK verification, and artifact upload.
