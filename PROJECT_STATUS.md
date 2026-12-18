@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `7bdaacc92d6919348226f11083af4b3a8ff31c08`
+- Current recorded branch HEAD before this log update: `51534380231e79fec748a8e1ea58d62f20ecda2f`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: inspected Shizzi's real Go datapath/build workflow and documented additional IPv4-only, ABI, NDK/Go toolchain, Wi-Fi-only scope, and fail-closed requirements. Notes commit: `7bdaacc92d6919348226f11083af4b3a8ff31c08`.
+- Latest continuation: vendored the Shizzi Go datapath into `V2rayNG/datapath`, removed IPv6 protocol registration/routes from its production stack, added an IPv4-only protocol-family regression test, and added a dedicated Go CI workflow. Code commit: `97ad5aaf753c0019e62e4da268c5faa1d8abca58`; CI workflow commit: `51534380231e79fec748a8e1ea58d62f20ecda2f`.
 
 ---
 
@@ -72,6 +72,9 @@ Only items listed here have been committed to the branch. A commit does not by i
 | Added third-party notice for Shizzi (MIT notice recorded in earlier project work) | Commit `dd2a3b84cce0a3a383ddb6cfb96d62a91a4e7922` | File commit recorded; legal/source review still required before release |
 | Changed VPN per-app configuration to full-tunnel behavior, retaining the app's own-package exclusion to avoid VPN self-routing | [Commit 3a3d46c](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/3a3d46ce81590cdfccbf9d05e06f56d72e2d1e1e) | Source change committed; runtime/network behavior not verified |
 | Added Shizuku-related dependency/manifest/AIDL groundwork and Shizzi service contract file(s) | [Commit 5ddaa07](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805) | Integration groundwork only; not a working Shizzi engine |
+| Vendored Shizzi userspace Go datapath sources, including upstream MIT license, and adapted production netstack setup to IPv4-only (no IPv6 network protocol, ICMPv6, or IPv6 default route) | [Commit 97ad5aa](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/97ad5aaf753c0019e62e4da268c5faa1d8abca58) | Source committed; Go tests not yet run; gomobile AAR not built or wired into Gradle |
+| Added an IPv4-only Go protocol-family regression test | [Commit 97ad5aa](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/97ad5aaf753c0019e62e4da268c5faa1d8abca58) | Test source committed; pending CI execution |
+| Added a dedicated GitHub Actions workflow for Go tests/vet on the hotspot branch | [Commit 5153438](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/51534380231e79fec748a8e1ea58d62f20ecda2f) | Workflow committed; no run was returned when queried immediately after push |
 | Updated dark theme palette toward midnight navy with cyan/teal accents | [Commit a259067](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a259067f6a964c39d49d16e6ebb6b61b82bc9f3d) | Source committed; build/UI not verified |
 | Restyled connection bar/button with rounded tunnel-inspired controls | [Commit a23e4fb](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a23e4fb9bbb9a775fb428ec05381882df9376045) | Source committed; build/UI not verified |
 | Restyled subscription group selector with a raised navy surface and filled cyan selected state | [Commit e8a9efa](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/e8a9efa2fb28279e28564524cbbdefe0dbf36778) | Source committed; build/UI not verified |
@@ -104,7 +107,10 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 
 - No GitHub Actions workflow run was associated with code commit `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`; combined commit status returned no checks. This is not a successful build.
 - Continued source inspection of Shizzi `datapath/datapath.go`, `datapath/bind.go`, `app/build.gradle.kts`, `TetherSession.kt`, `TetherService.kt`, and its `.github/workflows/build.yml`; documented concrete IPv6, ABI, toolchain, and tethering-scope blockers in `HOTSPOT_INTEGRATION_NOTES.md` commit `7bdaacc92d6919348226f11083af4b3a8ff31c08`.
-- This continuation changed documentation only; no Kotlin/Go/Gradle implementation was added, and no Gradle, Go, APK, or device test was run.
+- Added the upstream Go datapath source files under `V2rayNG/datapath/`; modified `datapath.go` so the production stack registers IPv4 only, installs ICMPv4 only, and has only the IPv4 default route. The remaining datapath files retain the upstream MIT license notice in `SHIZZI-LICENSE`.
+- Added `ipv4_only_test.go`, which exercises the shared production protocol-stack factory and asserts IPv4 routing exists while IPv6 routing is unavailable.
+- Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3. The workflow was queried immediately after the push and no run was yet listed; do not claim the test passed.
+- Still not implemented: gomobile AAR build/Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. No Go test, Gradle build, APK build, or physical-device test has been confirmed.
 - The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
 - **Not run:** `./gradlew :app:compilePlaystoreDebugKotlin` — same blocker.
