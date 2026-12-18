@@ -36,12 +36,13 @@ internal class VpnHotspotEngine(private val context: Context) {
     private val tetheringManager: Any? by lazy { context.getSystemService("tethering") }
 
     private var tunInterface: Any? = null
+    private var lifetimeToken: IBinder? = null
     private var tunDescriptor: ParcelFileDescriptor? = null
     private var testNetwork: Network? = null
     private var keepAlive: ConnectivityManager.NetworkCallback? = null
     private var datapath: Session? = null
     private var interfaceName: String? = null
-    private var downstreamMayBeUp = false
+    @Volatile private var downstreamMayBeUp = false
     private var isRunning = false
     private var state = "IDLE"
     private var detail = "not started"
@@ -77,6 +78,7 @@ internal class VpnHotspotEngine(private val context: Context) {
                 ?: error("TestNetworkInterface returned no TUN file descriptor")
 
             val lifetime = Binder()
+            lifetimeToken = lifetime
             setupTestNetwork(managerClass, manager, interfaceName!!, dns, lifetime)
             testNetwork = awaitTestNetwork(interfaceName!!, TEST_NETWORK_TIMEOUT_MS)
             requestTestNetworkKeepAlive()
@@ -271,6 +273,9 @@ internal class VpnHotspotEngine(private val context: Context) {
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             ?: error("WifiManager unavailable")
         val configClass = Class.forName("android.net.wifi.SoftApConfiguration")
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            "Wi-Fi tethered hotspot API requires Android 11 or newer"
+        }
         val method = wifi.javaClass.getMethod("startTetheredHotspot", configClass)
         val accepted = method.invoke(wifi, null) as? Boolean ?: false
         check(accepted) { "WifiManager.startTetheredHotspot rejected the request" }
@@ -285,7 +290,9 @@ internal class VpnHotspotEngine(private val context: Context) {
         }.getOrDefault(false)
         val down = awaitWifiDown(DOWNSTREAM_STOP_TIMEOUT_MS)
         if (down) downstreamMayBeUp = false
-        return accepted && down
+        // The observed downstream state is authoritative. A stop request can report
+        // failure after the interface has already gone down; never retain resources then.
+        return down
     }
 
     private fun awaitWifiDown(timeoutMs: Long): Boolean {
@@ -322,12 +329,16 @@ internal class VpnHotspotEngine(private val context: Context) {
             .toList()
 
     private fun runDumpsysTethering(): String? = runCatching {
-        val process = ProcessBuilder("dumpsys", "tethering").start()
+        val process = ProcessBuilder("dumpsys", "tethering").redirectErrorStream(true).start()
+        val output = java.util.concurrent.FutureTask<String> {
+            process.inputStream.bufferedReader().use { it.readText() }
+        }
+        Thread(output, "shizzi-dumpsys-reader").apply { isDaemon = true; start() }
         if (!process.waitFor(DUMPSYS_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
             return null
         }
-        process.inputStream.bufferedReader().use { it.readText() }
+        output.get(DUMPSYS_TIMEOUT_MS, TimeUnit.MILLISECONDS)
     }.getOrNull()
 
     private fun startVpnWatchdog(handle: Long) {
@@ -364,7 +375,9 @@ internal class VpnHotspotEngine(private val context: Context) {
     }
 
     private fun startCleanupRetry() {
-        if (watcher?.isAlive == true) return
+        val previous = watcher
+        if (previous?.isAlive == true && previous !== Thread.currentThread()) return
+        watcher = null
         watcher = Thread({
             while (downstreamMayBeUp) {
                 try {
@@ -420,6 +433,7 @@ internal class VpnHotspotEngine(private val context: Context) {
             .onFailure { Log.e(TAG, "TUN descriptor close failed", it) }
         tunDescriptor = null
         tunInterface = null
+        lifetimeToken = null
         interfaceName = null
         boundVpnHandle = 0L
         downstreamMayBeUp = false
