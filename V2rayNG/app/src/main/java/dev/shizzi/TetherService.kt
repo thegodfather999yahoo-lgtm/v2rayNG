@@ -47,7 +47,7 @@ class TetherService : ITetherService.Stub() {
         return statusJson()
     }
 
-    override fun releaseOrphanedDownstream(types: Array<out String>?): String? =
+    override fun releaseOrphanedDownstream(types: Array<String>?): String? =
         if (types.isNullOrEmpty()) null else
             "Orphan cleanup is unavailable until the tethering engine is integrated: ${types.joinToString()}"
 
