@@ -431,3 +431,12 @@ For every continuation:
 - Relevant source commits: engine `3b733964261052a53cb4160549c04246fda335f9`; service connection `2ca9b73ea42d6633808212bc154df15e01cb2227`; policy/tests `54f9d04be4e14ee250c60123de1f24c5d6063e67`, `e9c62a4cadf4461dc9ef415e258bb281cebf940a`; final hardening `5d56529715eb7c04854ea052be199c2788b82cb2`, `29cd75d0ff8f0e969beece5f0036ae8ece41973e`, `3c3209cca44ba042d632f6242ed7cc93995b34f3`; Go comment correction `5555a0007527860f902d97640baeff29b8ff8a8a`.
 - **Not run:** Android emulator/physical-device validation. Specifically not tested on POCO X4 GT/MIUI: shell UserService context attribution, TestNetworkManager availability, hidden tethering API access, actual Wi-Fi upstream selection, real client TCP/UDP/DNS traffic, VPN disconnect/replacement, and stop failure cleanup. A green build cannot replace these runtime checks.
 - **Phase status:** protected routing code is implemented and Go tests pass, but phase 2 is **not yet verified complete** until Android AAR/Gradle validation and physical-device traffic/leak tests pass. No working Hotspot session or user-ready APK is claimed yet.
+
+
+## Task 3 follow-up — Shizuku authorization hardening (2026-12-18)
+
+- Hardened `resolveShizukuState`: a live Shizuku binder and permission-granted response are no longer sufficient to report `Ready` when `Shizuku.getUid()` fails and returns an unknown negative UID. Unknown identity now remains `PermissionRequired` (fail closed).
+- Added JVM regression test `unknownUidNeverCountsAsAuthorized` in `ShizukuGateTest.kt`.
+- Commits: implementation `8c0138baa43341aafaae45b62bd44bf5b220ea09`; regression test `394705b5799877d09e6a66237f59f2d99b0626f3`.
+- Validation: Play Store debug validation workflow run `50371315489` was started on exact branch HEAD `394705b5799877d09e6a66237f59f2d99b0626f3`; at this record it is in progress. Do not mark the test/build as passing until the workflow reports success.
+- Task 3 remains **implemented, verification pending**. The binder binding, contract version, death recipient, serialized operations, and permission observer are in source; emulator/physical-device checks for grant, binding, binder death, rebind, repeated start/stop, and helper teardown have not run. No Android device session is available through the current workflow.
