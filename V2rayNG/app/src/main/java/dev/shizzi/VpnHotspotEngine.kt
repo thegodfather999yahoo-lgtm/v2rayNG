@@ -212,7 +212,13 @@ internal class VpnHotspotEngine(private val context: Context) {
     ) {
         val properties = LinkProperties().apply {
             setInterfaceName(name)
-            dns.forEach { addDnsServer(it) }
+            dns.forEach { address ->
+                // LinkProperties.addDnsServer is hidden from the public compile SDK.
+                // Keep the TestNetwork DNS list explicit without introducing an SDK dependency.
+                LinkProperties::class.java
+                    .getMethod("addDnsServer", InetAddress::class.java)
+                    .invoke(this, address)
+            }
         }
         // Do not fall back to the interface-only overload: it cannot guarantee the
         // IPv4 DNS configuration that the protected tethering network requires.
