@@ -51,8 +51,17 @@ The upstream Go datapath can bind sockets to the observed VPN network, but the s
 - Shizuku API/provider and HiddenApiBypass dependencies are already declared in `V2rayNG/app/build.gradle.kts`.
 - Shizuku API permission is already declared in the target manifest.
 - The AIDL interface exists at `V2rayNG/app/src/main/aidl/dev/shizzi/ITetherService.aidl`.
-- No matching embedded `TetherService`, `TetherSession`, `SessionResources`, Go datapath, gomobile AAR task, Shizuku binding client, or Hotspot UI was found in the target branch tree at the time of this inspection.
-- Therefore, the current AIDL file is only an interface contract; it cannot start a real hotspot by itself.
+- At the time of the initial inspection, no matching embedded `TetherService`, `TetherSession`, `SessionResources`, Go datapath, gomobile AAR task, Shizuku binding client, or Hotspot UI was present. A later continuation has now vendored the upstream Go datapath source under `V2rayNG/datapath/` and adapted its production protocol stack to IPv4-only.
+- The target still has no gomobile AAR build/Gradle wiring, Kotlin `TetherService`/`TetherSession`/`SessionResources`, Shizuku binding client, or Hotspot UI. The AIDL file remains only an interface contract and cannot start a real hotspot by itself.
+
+## Current implementation delta (2026-12-18)
+
+- Vendored the Shizzi Go datapath implementation files into `V2rayNG/datapath/`, including `go.mod`, `go.sum`, and the upstream MIT license text as `SHIZZI-LICENSE`.
+- Adapted `datapath.go` so its shared production stack factory registers IPv4 only, installs ICMPv4 only, and installs only the IPv4 default route. The Go ping implementation was already IPv4-specific.
+- Added `ipv4_only_test.go`, which uses the same production stack factory and asserts that IPv4 routing succeeds while IPv6 routing is unavailable.
+- Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3.
+- Code commit: `97ad5aaf753c0019e62e4da268c5faa1d8abca58`; CI workflow commit: `51534380231e79fec748a8e1ea58d62f20ecda2f`; project status commit: `eeb71e0add08a1e4a8180852fc6ad11ab91679d7`.
+- No Go test or vet result has been observed yet. This is source-level progress, not a verified native datapath build.
 
 ## Safe implementation order
 
