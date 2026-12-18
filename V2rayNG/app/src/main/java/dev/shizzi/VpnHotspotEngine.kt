@@ -82,8 +82,8 @@ internal class VpnHotspotEngine(private val context: Context) {
             lifetimeToken = lifetime
             // Keep the API-level guard at the call site: lint does not infer the
             // API contract from isPlatformSupported() or the helper annotation.
-            check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                "TestNetwork setup requires Android 10 or newer"
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                error("TestNetwork setup requires Android 10 or newer")
             }
             setupTestNetwork(managerClass, manager, interfaceName!!, dns, lifetime)
             testNetwork = awaitTestNetwork(interfaceName!!, TEST_NETWORK_TIMEOUT_MS)
