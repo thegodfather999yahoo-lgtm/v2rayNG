@@ -1,0 +1,136 @@
+name: Hotspot app packaging validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hotspot-shizzi
+    paths:
+      - "V2rayNG/datapath/**"
+      - "V2rayNG/app/**"
+      - ".github/workflows/hotspot-app-build.yml"
+      - "compile-hevtun.sh"
+      - ".gitmodules"
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-playstore-debug:
+    name: Assemble Play Store debug APKs with Shizzi datapath
+    runs-on: ubuntu-latest
+    env:
+      APP_NDK_VERSION: "30.0.16248370"
+      GO_NDK_VERSION: "27.0.12077973"
+
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: "14742923"
+          packages: "platforms;android-37.1 build-tools;37.0.0 platform-tools"
+
+      - name: Install Android NDKs
+        run: |
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --install "ndk;$APP_NDK_VERSION" "ndk;$GO_NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$APP_NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$GO_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build HEV native libraries
+        run: |
+          bash compile-hevtun.sh
+          cp -r libs "$GITHUB_WORKSPACE/V2rayNG/app/"
+
+      - name: Resolve AndroidLibXrayLite tag
+        run: |
+          pushd AndroidLibXrayLite
+          CURRENT_TAG=$(git describe --tags --abbrev=0)
+          echo "CURRENT_TAG=$CURRENT_TAG" >> "$GITHUB_ENV"
+          popd
+
+      - name: Download libv2ray AAR
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: "2dust/AndroidLibXrayLite"
+          tag: ${{ env.CURRENT_TAG }}
+          fileName: "libv2ray.aar"
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.3"
+          cache: true
+          cache-dependency-path: V2rayNG/datapath/go.sum
+
+      - name: Install pinned gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260803200217-62cee1672c8e
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build Shizzi datapath AAR
+        working-directory: V2rayNG/datapath
+        run: |
+          gomobile init
+          gomobile bind -target=android/arm64,android/arm -androidapi 30 -o build/shizzi-datapath.aar .
+
+      - name: Package Shizzi datapath AAR
+        run: |
+          test -s V2rayNG/datapath/build/shizzi-datapath.aar
+          mkdir -p V2rayNG/app/libs
+          cp V2rayNG/datapath/build/shizzi-datapath.aar V2rayNG/app/libs/
+
+      - name: Assemble ARM Android debug APKs
+        working-directory: V2rayNG
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod 755 gradlew
+          ./gradlew :app:assemblePlaystoreDebug -PNDK_VERSION="$APP_NDK_VERSION" -PABI_FILTERS="arm64-v8a;armeabi-v7a"
+
+      - name: Verify native libraries in APKs
+        run: |
+          python3 - <<'PY'
+          import glob
+          import zipfile
+
+          apks = glob.glob("V2rayNG/app/build/outputs/apk/playstore/debug/*.apk")
+          if not apks:
+              raise SystemExit("No Play Store debug APKs were produced")
+
+          for apk in apks:
+              with zipfile.ZipFile(apk) as archive:
+                  names = set(archive.namelist())
+                  required = [
+                      name for name in names
+                      if name.endswith("/libgojni.so")
+                      or name.endswith("/libhev-socks5-tunnel.so")
+                      or name.endswith("/libhevsockstun.so")
+                  ]
+                  if not any(name.endswith("/libgojni.so") for name in required):
+                      raise SystemExit(f"{apk}: missing libgojni.so")
+                  if not any(name.endswith("/libhev-socks5-tunnel.so") for name in required):
+                      raise SystemExit(f"{apk}: missing libhev-socks5-tunnel.so")
+                  print(f"{apk}: native libraries present: {len(required)}")
+          PY
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: hotspot-playstore-debug-apks
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
