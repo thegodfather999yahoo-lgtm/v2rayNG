@@ -3,8 +3,8 @@ package dev.shizzi
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
-import com.v2ray.ang.BuildConfig
 import android.os.IBinder
+import com.v2ray.ang.BuildConfig
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -36,6 +36,7 @@ class TetherClient(context: Context) {
         .version(TetherService.CONTRACT_VERSION)
 
     private val connection = object : ServiceConnection {
+        @Synchronized
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val service = binder?.let { ITetherService.Stub.asInterface(it) }
             if (service == null) {
@@ -52,9 +53,9 @@ class TetherClient(context: Context) {
             pending?.complete(service)
         }
 
+        @Synchronized
         override fun onServiceDisconnected(name: ComponentName?) {
-            clearRemote()
-            onServiceLost?.invoke()
+            if (clearRemote()) onServiceLost?.invoke()
         }
     }
 
@@ -141,8 +142,9 @@ class TetherClient(context: Context) {
     @Synchronized
     private fun observeDeath(service: ITetherService): Boolean {
         val recipient = IBinder.DeathRecipient {
-            clearRemote()
-            onServiceLost?.invoke()
+            synchronized(this@TetherClient) {
+                if (clearRemote()) onServiceLost?.invoke()
+            }
         }
         return runCatching { service.asBinder().linkToDeath(recipient, 0) }
             .onSuccess { deathRecipient = recipient }
@@ -156,12 +158,14 @@ class TetherClient(context: Context) {
     }
 
     @Synchronized
-    private fun clearRemote() {
+    private fun clearRemote(): Boolean {
+        val wasBound = remote != null || deathRecipient != null
         deathRecipient?.let { recipient ->
             runCatching { remote?.asBinder()?.unlinkToDeath(recipient, 0) }
         }
         deathRecipient = null
         remote = null
+        return wasBound
     }
 
     suspend fun stopAndUnbind(): String = withContext(Dispatchers.IO) {
