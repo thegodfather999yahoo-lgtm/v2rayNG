@@ -75,7 +75,9 @@ jobs:
           gomobile init
           # AndroidLibXrayLite currently pulls anet v0.0.5, which uses net.zoneCache via go:linkname.
           # Go 1.27 blocks that legacy symbol reference by default; limit the compatibility override to this bind only.
-          GOFLAGS="-ldflags=-checklinkname=0" # Keep the generated gomobile manifest compatible with the app's declared minSdk 24.
+          # Apply the Go 1.27 linkname compatibility flag to the gomobile process itself.
+          # Keep the generated gomobile manifest compatible with the app's declared minSdk 24.
+          export GOFLAGS="-ldflags=-checklinkname=0"
           gomobile bind -target=android/arm64,android/arm -androidapi 24 -o V2rayNG/app/libs/libv2ray-hotspot.aar ./AndroidLibXrayLite ./V2rayNG/datapath
           test -s V2rayNG/app/libs/libv2ray-hotspot.aar
 
