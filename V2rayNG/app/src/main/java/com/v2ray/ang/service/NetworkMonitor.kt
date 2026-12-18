@@ -9,7 +9,6 @@ import com.v2ray.ang.extension.delay
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -25,6 +24,7 @@ import kotlinx.coroutines.launch
  */
 class NetworkMonitor(
     private val connectivity: ConnectivityManager,
+    private val scope: CoroutineScope,
     private val onUnderlyingNetworksChanged: (Array<Network>?) -> Unit,
     private val onHandover: () -> Unit,
 ) {
@@ -55,46 +55,64 @@ class NetworkMonitor(
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            val previous = upstream
-            upstream = network
-            onUnderlyingNetworksChanged(arrayOf(network))
+            val previous = synchronized(this@NetworkMonitor) {
+                if (!registered) return
+                val old = upstream
+                upstream = network
+                onUnderlyingNetworksChanged(arrayOf(network))
+                old
+            }
             if (previous != null && previous != network) {
                 scheduleHandover(network)
             }
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            // it's a good idea to refresh capabilities
-            onUnderlyingNetworksChanged(arrayOf(network))
+            synchronized(this@NetworkMonitor) {
+                if (registered && upstream == network) {
+                    onUnderlyingNetworksChanged(arrayOf(network))
+                }
+            }
         }
 
         override fun onLost(network: Network) {
-            onUnderlyingNetworksChanged(null)
+            synchronized(this@NetworkMonitor) {
+                // During make-before-break, Android may report the old network lost after
+                // the new one is already active. Never clear the new upstream for that stale event.
+                if (!registered || !isCurrentUpstream(upstream, network)) return
+                upstream = null
+                onUnderlyingNetworksChanged(null)
+            }
         }
     }
 
     /**
      * Starts watching. Safe to call more than once, only the first call registers.
      */
+    @Synchronized
     fun register() {
         if (registered) return
+        registered = true
         try {
             connectivity.requestNetwork(request, callback)
-            registered = true
         } catch (e: Exception) {
+            registered = false
             LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to request network", e)
         }
     }
 
     /**
      * Stops watching and drops the tracked state. Safe to call more than once.
+     * The monitor lock also waits for an in-flight handover callback before returning.
      */
+    @Synchronized
     fun unregister() {
         handoverJob?.cancel()
         handoverJob = null
-        upstream = null
-        if (!registered) return
+        val wasRegistered = registered
         registered = false
+        upstream = null
+        if (!wasRegistered) return
         try {
             connectivity.unregisterNetworkCallback(callback)
         } catch (e: Exception) {
@@ -102,13 +120,18 @@ class NetworkMonitor(
         }
     }
 
+    @Synchronized
     private fun scheduleHandover(network: Network) {
+        if (!registered || upstream != network) return
         LogUtil.i(AppConfig.TAG, "NetworkMonitor: Upstream is now $network")
         handoverJob?.cancel()
-        handoverJob = CoroutineScope(Dispatchers.IO).launch {
+        handoverJob = scope.launch {
             try {
                 delay(HANDOVER_DEBOUNCE_MS)
-                onHandover()
+                synchronized(this@NetworkMonitor) {
+                    if (!registered || upstream != network) return@synchronized
+                    onHandover()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -117,3 +140,5 @@ class NetworkMonitor(
         }
     }
 }
+
+internal fun isCurrentUpstream(current: Network?, lost: Network): Boolean = current == lost
