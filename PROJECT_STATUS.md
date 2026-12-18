@@ -456,3 +456,12 @@ For every continuation:
 - Confirmed successful steps: Android SDK setup, NDK installation, HEV native-library build, Java/Go setup, pinned gomobile installation, and combined Xray + Shizzi AAR build.
 - At the latest check, `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` are running together in the Gradle step; archive verification and APK artifact upload are pending. No APK artifact is available yet.
 - Task 3 and task 5 remain unverified. No physical-device/POCO MIUI Shizuku or hotspot routing tests have been run.
+
+
+## Task 3 lifecycle hardening — binder publication race (2026-12-18)
+
+- Fixed a real race in `TetherClient`: previously the death recipient was linked under the client monitor, but `remote` was published after leaving that monitor. Binder death in that gap could clear an empty remote and then allow the dead binder to be published.
+- Replaced the split observe/publish sequence with synchronized `attachRemote`, which links the death recipient and publishes `remote` under the same monitor used by the death callback. If death races with attachment, the callback runs after publication and clears the remote.
+- Commit: `467de6933ccd382ed3279c0c0e015ee9ed75560a`.
+- Validation: source change committed; no new Android CI result has yet been confirmed for this commit. Required Kotlin unit tests, compile, and physical-device binder-death/rebind checks remain pending.
+- This addresses the publication race only. The separate stale callback / timeout / unbind serialization concern remains open and must not be considered fixed.
