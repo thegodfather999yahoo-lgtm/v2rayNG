@@ -90,14 +90,16 @@ class NetworkMonitor(
      * Starts watching. Safe to call more than once, only the first call registers.
      */
     @Synchronized
-    fun register() {
-        if (registered) return
+    fun register(): Boolean {
+        if (registered) return true
         registered = true
-        try {
+        return try {
             connectivity.requestNetwork(request, callback)
+            true
         } catch (e: Exception) {
             registered = false
             LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to request network", e)
+            false
         }
     }
 
