@@ -61,11 +61,8 @@ func Start(tunFD int, mtu int) (*Session, error) {
 }
 
 // SetNetwork pins every subsequent dial to a handle from
-// Network.getNetworkHandle; 0 unbinds, which is how a session with no VPN runs.
-//
-// Binding is what makes VPN loss fail rather than fall back: an unbound socket
-// follows the default network, so a dropped VPN leaves over the physical one
-// and tethered clients keep browsing untunneled with nothing noticing.
+// Network.getNetworkHandle. Zero clears the binding and deliberately makes all
+// new TCP/UDP dials fail closed; this datapath has no direct-network mode.
 //
 // int64 because gomobile has no unsigned type. A handle packs a netid above a
 // magic word, so it is routinely negative signed; the conversion reinterprets
