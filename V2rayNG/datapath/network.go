@@ -1,17 +1,18 @@
 package datapath
 
 import (
+	"errors"
 	"sync/atomic"
 	"syscall"
 )
 
-// unbound is NETWORK_UNSPECIFIED: dial over the process default. Not a failure
-// case -- a session with no VPN runs here permanently.
 const unbound = 0
 
-// networkBinding is the network every new dial is pinned to, swapped live.
-// Atomic because the VPN watchdog writes from its own thread while forwarder
-// goroutines are dialling.
+var errVPNNetworkUnavailable = errors.New("VPN network is not bound; refusing default-network dial")
+
+// networkBinding pins every new dial to the selected VPN network. A zero handle
+// is deliberately fail-closed: this datapath is only used for VPN-required
+// hotspot sessions, so it must never inherit the process default network.
 type networkBinding struct {
 	handle atomic.Uint64
 }
@@ -20,12 +21,12 @@ type networkBinding struct {
 // window where that takes effect: binding after connect(2) does nothing to a
 // socket that has already chosen its route.
 //
-// An error fails the dial, which is the point -- a socket that could not be
-// pinned to the VPN must not quietly leave over the physical network.
+// An unbound handle is an error, not permission to use the physical default
+// network. This also covers startup before the VPN is adopted and VPN loss.
 func (b *networkBinding) control(network, address string, conn syscall.RawConn) error {
 	handle := b.handle.Load()
 	if handle == unbound {
-		return nil
+		return errVPNNetworkUnavailable
 	}
 
 	var bindErr error
