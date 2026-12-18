@@ -18,16 +18,17 @@ object ShizukuGate {
     private const val ROOT_UID = 0
 
     fun currentState(context: Context): ShizukuState {
-        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            return if (isInstalled(context)) ShizukuState.NotRunning else ShizukuState.NotInstalled
-        }
-        val granted = runCatching {
+        val binderLive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        val permissionGranted = binderLive && runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
-        if (!granted) return ShizukuState.PermissionRequired
-
-        val uid = runCatching { Shizuku.getUid() }.getOrDefault(-1)
-        return ShizukuState.Ready(uid, uid == ROOT_UID)
+        val uid = if (permissionGranted) runCatching { Shizuku.getUid() }.getOrDefault(-1) else -1
+        return resolveShizukuState(
+            isInstalled = isInstalled(context),
+            binderLive = binderLive,
+            permissionGranted = permissionGranted,
+            uid = uid,
+        )
     }
 
     fun requestPermission() {
@@ -56,4 +57,16 @@ object ShizukuGate {
             }.isSuccess
         }
     }
+}
+
+internal fun resolveShizukuState(
+    isInstalled: Boolean,
+    binderLive: Boolean,
+    permissionGranted: Boolean,
+    uid: Int,
+): ShizukuState = when {
+    !binderLive && isInstalled -> ShizukuState.NotRunning
+    !binderLive -> ShizukuState.NotInstalled
+    !permissionGranted -> ShizukuState.PermissionRequired
+    else -> ShizukuState.Ready(uid, uid == 0)
 }
