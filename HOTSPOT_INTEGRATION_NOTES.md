@@ -407,3 +407,10 @@ The new build for commit `9b7a48406875789a2ea4800e4fc210b961f7f8af` passed SDK/N
 The UserService connection callback now calls a synchronized `attachRemote` operation. The operation installs the binder death recipient and publishes the service proxy while holding the same `TetherClient` monitor used by the death callback. This closes the interleaving where death could clear `remote == null` after recipient registration and the connection callback could subsequently publish a dead proxy. Commit: `467de6933ccd382ed3279c0c0e015ee9ed75560a`.
 
 Not yet verified by a new Play Store debug Gradle run or on a device. Timeout/unbind stale-callback ordering remains a separate open lifecycle issue.
+
+
+## Shizuku binding-attempt lifecycle hardening (2026-12-18)
+
+Commit `38b06ebc226c47c47b23f2eff70b6aa00dcbb8c0` gives each Shizuku bind attempt its own `ServiceConnection` and deferred result. All connection/disconnection callbacks validate object identity against the active attempt. Timeout and explicit unbind invalidate the attempt before unbinding its exact connection; a service returned after the await is accepted only if the attempt is still current and the binder is alive. This prevents a stale callback from a previous bind attempt from republishing an obsolete helper binder.
+
+The change has not yet passed a dedicated lifecycle regression test or the current Play Store debug CI run (`50375753091`, pending at last observation). Physical-device checks for delayed callback after timeout, unbind racing connection, binder death, and reconnect remain Not run. Treat this as source-level hardening only, not verified lifecycle behavior.
