@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -113,8 +113,8 @@ fun MainBottomBar(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .shadow(elevation = 3.dp, shape = CircleShape)
-                        .clip(CircleShape)
+                        .shadow(elevation = 4.dp, shape = RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 )
@@ -168,7 +168,7 @@ fun MainBottomBar(
                         .align(Alignment.CenterEnd)
                         .padding(end = knobInset)
                         .size(KNOB_SIZE),
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(20.dp),
                     containerColor = if (isRunning) colorFabActive
                     else if (isDarkTheme) colorFabInactiveDark
                     else colorFabInactiveLight
