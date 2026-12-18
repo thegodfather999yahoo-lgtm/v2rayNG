@@ -493,3 +493,14 @@ For every continuation:
 - Added JVM regression tests for Wi-Fi `TetheredState` detection, inactive state rejection, TestNetwork upstream extraction, and physical `rmnet` upstream extraction.
 - Commits: policy/parser `790703605b2e4cc1379ef70f102a82b2936ead13`, regex correction `90b561acdb61bcfd3b37ae21682794ef87921edd`, engine integration `a3244d40578439fec1835860eaad62559c95f31c`, tests `254574662732c47783e0572759b6fa2d0cd958c9`, final raw-regex correction `9d70cc400fdcdb09956a7b65677cdb11f4cdc17c`.
 - CI run `50376636470` was pending on test commit `2545746...` at last check; it does not include the later raw-regex correction commit. No successful test/build result for current HEAD is available yet. Physical MIUI verification remains Not run.
+
+
+## Task 3 follow-up — invalidate disconnected Shizuku binding (2026-12-18)
+
+- Found a lifecycle edge case in `TetherClient.onServiceDisconnected`: it cleared the published remote but left the bind-attempt token active. A later `onServiceConnected` callback from that same disconnected attempt could publish a remote after the original deferred had already failed, leaving the caller and client state inconsistent.
+- Changed the disconnect callback to invalidate the exact active attempt, clear the remote/death recipient, complete any pending deferred exceptionally, and unbind that exact UserService connection. Future operations must establish a fresh bind attempt.
+- Added deterministic registry coverage that an invalidated disconnected attempt cannot invalidate or supersede a replacement attempt.
+- Commits: implementation `944f794d65705c84dac29ddd95cd0fe7fd50b211`; regression test `018f8c7d4eabf2cef7892eeab01448e468bca935`.
+- Branch HEAD at this update: `018f8c7d4eabf2cef7892eeab01448e468bca935`.
+- **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, and the Android service lifecycle device scenarios on this exact HEAD. The in-progress packaging run `50377051642` was started on earlier commit `2a91b6a6800bdb85aa0d1a3bcac7648ce50cbb9c`, so it does not validate these latest lifecycle changes.
+- Task 3 remains source-hardened but not verified. Do not mark the lifecycle implementation complete until the exact HEAD passes unit tests/compile and Shizuku disconnect/rebind is exercised on an Android device.
