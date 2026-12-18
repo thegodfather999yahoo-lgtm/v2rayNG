@@ -1,0 +1,158 @@
+package dev.shizzi
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.ServiceConnection
+import android.os.IBinder
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import rikka.shizuku.Shizuku
+
+/** Owns one Shizuku UserService binding and its binder-death lifecycle. */
+class TetherClient(context: Context) {
+    private val appContext = context.applicationContext
+    private val bindMutex = Mutex()
+    private var remote: ITetherService? = null
+    private var pending: CompletableDeferred<ITetherService>? = null
+    private var deathRecipient: IBinder.DeathRecipient? = null
+
+    @Volatile
+    var onServiceLost: (() -> Unit)? = null
+
+    private val args = Shizuku.UserServiceArgs(
+        ComponentName(appContext.packageName, TetherService::class.java.name),
+    )
+        .daemon(false)
+        .tag(SERVICE_TAG)
+        .processNameSuffix("hotspot")
+        .debuggable(false)
+        .version(TetherService.CONTRACT_VERSION)
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val service = binder?.let { ITetherService.Stub.asInterface(it) }
+            if (service == null) {
+                pending?.completeExceptionally(IllegalStateException("Shizuku returned a null binder"))
+                return
+            }
+            remote = service
+            pending?.complete(service)
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            clearRemote()
+            onServiceLost?.invoke()
+        }
+    }
+
+    suspend fun contractVersion(): Int = withContext(Dispatchers.IO) {
+        requireService().contractVersion.also(::verifyContract)
+    }
+
+    suspend fun status(): String = withContext(Dispatchers.IO) {
+        val service = requireService()
+        verifyContract(service.contractVersion)
+        service.status
+    }
+
+    suspend fun start(
+        logging: Boolean = true,
+        vpnMode: String = "ALWAYS",
+        dnsServers: String = "",
+    ): String = withContext(Dispatchers.IO) {
+        val service = requireService()
+        verifyContract(service.contractVersion)
+        service.start(logging, vpnMode, "OFF", true, dnsServers)
+    }
+
+    suspend fun stop(): String = withContext(Dispatchers.IO) {
+        val service = requireService()
+        verifyContract(service.contractVersion)
+        service.stop()
+    }
+
+    suspend fun releaseOrphanedDownstream(types: Array<String>): String? =
+        withContext(Dispatchers.IO) {
+            val service = requireService()
+            verifyContract(service.contractVersion)
+            service.releaseOrphanedDownstream(types)
+        }
+
+    suspend fun setLogging(enabled: Boolean) = withContext(Dispatchers.IO) {
+        val service = requireService()
+        verifyContract(service.contractVersion)
+        service.setLogging(enabled)
+    }
+
+    private suspend fun requireService(): ITetherService = bindMutex.withLock {
+        val existing = remote
+        if (existing != null && existing.asBinder().pingBinder()) return@withLock existing
+        clearRemote()
+
+        check(ShizukuGate.currentState(appContext) is ShizukuState.Ready) {
+            "Shizuku is unavailable or permission has not been granted"
+        }
+
+        val deferred = CompletableDeferred<ITetherService>()
+        pending = deferred
+        try {
+            Shizuku.bindUserService(args, connection)
+            val bound = try {
+                withTimeout(BIND_TIMEOUT_MS) { deferred.await() }
+            } catch (timeout: TimeoutCancellationException) {
+                throw IllegalStateException(
+                    "Shizuku UserService did not connect within ${BIND_TIMEOUT_MS}ms",
+                    timeout,
+                )
+            }
+            verifyContract(bound.contractVersion)
+            observeDeath(bound)
+            bound
+        } finally {
+            pending = null
+        }
+    }
+
+    private fun observeDeath(service: ITetherService) {
+        val binder = service.asBinder()
+        val recipient = IBinder.DeathRecipient {
+            clearRemote()
+            onServiceLost?.invoke()
+        }
+        runCatching { binder.linkToDeath(recipient, 0) }
+            .onSuccess { deathRecipient = recipient }
+            .onFailure {
+                clearRemote()
+                throw IllegalStateException("Shizuku UserService died while binding", it)
+            }
+    }
+
+    private fun verifyContract(remoteVersion: Int) {
+        check(remoteVersion == TetherService.CONTRACT_VERSION) {
+            "Shizuku helper contract mismatch: app=${TetherService.CONTRACT_VERSION}, helper=$remoteVersion. Stop and start Hotspot again."
+        }
+    }
+
+    private fun clearRemote() {
+        deathRecipient?.let { recipient ->
+            runCatching { remote?.asBinder()?.unlinkToDeath(recipient, 0) }
+        }
+        deathRecipient = null
+        remote = null
+    }
+
+    fun unbind(remove: Boolean = false) {
+        clearRemote()
+        runCatching { Shizuku.unbindUserService(args, connection, remove) }
+    }
+
+    companion object {
+        private const val SERVICE_TAG = "v2rayng-hotspot"
+        private const val BIND_TIMEOUT_MS = 20_000L
+    }
+}
