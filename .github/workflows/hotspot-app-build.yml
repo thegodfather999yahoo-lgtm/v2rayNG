@@ -19,6 +19,7 @@ jobs:
   assemble-playstore-debug:
     name: Assemble Play Store debug APKs with Shizzi datapath
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       APP_NDK_VERSION: "30.0.16248370"
       GO_NDK_VERSION: "27.0.12077973"
