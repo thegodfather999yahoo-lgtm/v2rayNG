@@ -2,8 +2,8 @@ package dev.shizzi
 
 import android.content.ComponentName
 import android.content.Context
-import com.v2ray.ang.BuildConfig
 import android.content.ServiceConnection
+import com.v2ray.ang.BuildConfig
 import android.os.IBinder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +41,12 @@ class TetherClient(context: Context) {
                 pending?.completeExceptionally(IllegalStateException("Shizuku returned a null binder"))
                 return
             }
-            observeDeath(service)
+            if (!observeDeath(service)) {
+                pending?.completeExceptionally(
+                    IllegalStateException("Shizuku UserService binder died during connection"),
+                )
+                return
+            }
             remote = service
             pending?.complete(service)
         }
@@ -121,18 +126,14 @@ class TetherClient(context: Context) {
     }
 
     @Synchronized
-    private fun observeDeath(service: ITetherService) {
-        val binder = service.asBinder()
+    private fun observeDeath(service: ITetherService): Boolean {
         val recipient = IBinder.DeathRecipient {
             clearRemote()
             onServiceLost?.invoke()
         }
-        runCatching { binder.linkToDeath(recipient, 0) }
+        return runCatching { service.asBinder().linkToDeath(recipient, 0) }
             .onSuccess { deathRecipient = recipient }
-            .onFailure {
-                clearRemote()
-                throw IllegalStateException("Shizuku UserService died while binding", it)
-            }
+            .isSuccess
     }
 
     private fun verifyContract(remoteVersion: Int) {
@@ -148,6 +149,14 @@ class TetherClient(context: Context) {
         }
         deathRecipient = null
         remote = null
+    }
+
+    suspend fun stopAndUnbind(): String = withContext(Dispatchers.IO) {
+        try {
+            stop()
+        } finally {
+            unbind(remove = true)
+        }
     }
 
     fun unbind(remove: Boolean = false) {
