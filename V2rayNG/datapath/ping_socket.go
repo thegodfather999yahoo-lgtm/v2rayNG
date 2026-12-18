@@ -48,15 +48,17 @@ func (b *networkBinding) exchangeEcho(request echoRequest, deadline time.Time) (
 // openPingSocket opens a ping socket pinned to the bound network when there is
 // one, failing rather than leaving over another network if pinning fails.
 func (b *networkBinding) openPingSocket(request echoRequest) (pingSocket, error) {
+	handle := b.handle.Load()
+	if handle == unbound {
+		return pingSocket{}, errVPNNetworkUnavailable
+	}
 	fd, err := unix.Socket(unix.AF_INET, unix.SOCK_DGRAM|unix.SOCK_CLOEXEC, unix.IPPROTO_ICMP)
 	if err != nil {
 		return pingSocket{}, fmt.Errorf("ping socket: %w", err)
 	}
-	if handle := b.handle.Load(); handle != unbound {
-		if err := bindToNetwork(handle, uintptr(fd)); err != nil {
-			unix.Close(fd)
-			return pingSocket{}, err
-		}
+	if err := bindToNetwork(handle, uintptr(fd)); err != nil {
+		unix.Close(fd)
+		return pingSocket{}, err
 	}
 	return pingSocket{fd: fd, target: unix.SockaddrInet4{Addr: request.destination.As4()}}, nil
 }
