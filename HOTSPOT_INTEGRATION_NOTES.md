@@ -461,3 +461,11 @@ Validation:
 ### NetworkMonitor unregister lock ordering (2026-12-18)
 
 Unregister now marks the monitor inactive and cancels pending handover work while holding the monitor lock, then calls ConnectivityManager.unregisterNetworkCallback after releasing that lock. Queued framework callbacks observe the inactive state and no-op. This avoids callback/unregister lock inversion. Commit: 44064c1f4250556b43727934c618b32f6ebb1d2c. Exact-HEAD Android validation is pending in workflow 50379838958; physical-device handover/stop races remain Not run.
+
+
+## Reliability audit continuation — 2026-12-18
+
+- A dedicated monitor coroutine scope prevents connection-delay checks from canceling network-handover monitoring. Monitor registration failure is surfaced to the owner, which clears the failed instance and can retry later.
+- Hotspot resource cleanup is now retryable and ownership-preserving: failed datapath stop, TestNetwork teardown, keep-alive unregister, TUN close, or test-network preference reset must not silently discard the resource handle. Cleanup continues until the downstream is confirmed down and the owned resources are released.
+- DNS provider catalog placeholder removal does not remove active DNS functionality. Active DNS settings/parsing remain in the existing settings/configuration path; the app's remote, domestic, and VPN DNS preferences were not removed.
+- The complete reliability audit is still in progress. Latest Android build run 50380443735 targets commit aab027f670d3dca281538ce7e5d63b4dd1826cf7; no success should be inferred while it is pending. Device-level checks remain required for MIUI hidden APIs, actual DNS, battery, tethering, and VPN handover behavior.
