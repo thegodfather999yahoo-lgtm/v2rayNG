@@ -178,12 +178,8 @@ internal class VpnHotspotEngine(private val context: Context) {
         return vpnDns.ifEmpty { listOf(InetAddress.getByName("1.1.1.1") as Inet4Address) }
     }
 
-    private fun parseIpv4Literal(value: String): Inet4Address? {
-        if (!value.matches(Regex("^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"))) {
-            return null
-        }
-        return runCatching { InetAddress.getByName(value) as? Inet4Address }.getOrNull()
-    }
+    private fun parseIpv4Literal(value: String): Inet4Address? =
+        HotspotServicePolicy.parseIpv4Literal(value)
 
     private fun createTun(owner: Class<*>, manager: Any): Any {
         val address = LinkAddress::class.java
@@ -314,7 +310,7 @@ internal class VpnHotspotEngine(private val context: Context) {
         while (System.currentTimeMillis() < deadline) {
             val output = runDumpsysTethering() ?: return false
             val observed = parseUpstreams(output)
-            if (observed.isNotEmpty() && observed == listOf(expected)) return true
+            if (HotspotServicePolicy.isSoleUpstream(expected, observed)) return true
             Thread.sleep(POLL_MS)
         }
         return false
