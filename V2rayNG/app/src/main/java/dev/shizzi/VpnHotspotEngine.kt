@@ -259,6 +259,9 @@ internal class VpnHotspotEngine(private val context: Context) {
     }
 
     private fun requestTestNetworkKeepAlive() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            error("Clearing NetworkRequest capabilities requires Android 11 or newer")
+        }
         val transport = testTransportType()
         val request = NetworkRequest.Builder()
             .clearCapabilities()
