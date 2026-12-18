@@ -213,3 +213,10 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Latest observed run state: `in_progress`; Android SDK setup and NDK installation completed successfully; `Build HEV native libraries` was in progress. Java, Go, gomobile, combined AAR, Gradle APK assembly, ZIP verification, and artifact upload had not started yet. No artifacts existed at this snapshot.
 - The UI directory instruction file `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent (404) even though root AGENTS references it; do not make UI changes until the repository instruction gap is resolved or the applicable instruction is obtained.
 - Current app module already declares Shizuku API/provider and HiddenApiBypass dependencies, and compiles AIDL. The copied `ITetherService.aidl` is still only a contract, not an implementation.
+
+
+## Validation run 50357188268 latest progress (2026-12-18)
+
+- Confirmed successful steps: checkout/submodules, Android SDK setup, both NDK installations, HEV native-library build, Java setup, Go 1.27 setup, and pinned gomobile installation.
+- The combined Xray + Shizzi AAR bind is currently running; Gradle APK assembly, native ZIP verification, and artifact upload remain pending. Run status remains `in_progress`; no artifact is published yet.
+- This confirms the prior workflow environment/linker-flag fix has advanced beyond the previous Go/HEV setup blockers, but it does not yet confirm that gomobile bind succeeds.
