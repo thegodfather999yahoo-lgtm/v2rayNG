@@ -103,16 +103,7 @@ func (s *Session) Stop() {
 // routes every destination to it.
 func newNetStack(tunFD int, mtu int) (*stack.Stack, error) {
 	// This embedded datapath intentionally supports IPv4 only.
-	netStack := stack.New(stack.Options{
-		NetworkProtocols: []stack.NetworkProtocolFactory{
-			ipv4.NewProtocol,
-		},
-		TransportProtocols: []stack.TransportProtocolFactory{
-			tcp.NewProtocol,
-			udp.NewProtocol,
-			icmp.NewProtocol4,
-		},
-	})
+	netStack := newProtocolStack()
 
 	endpoint, err := fdbased.New(&fdbased.Options{
 		FDs: []int{tunFD},
@@ -137,4 +128,18 @@ func newNetStack(tunFD int, mtu int) (*stack.Stack, error) {
 		{Destination: header.IPv4EmptySubnet, NIC: nicID},
 	})
 	return netStack, nil
+}
+
+ 
+// newProtocolStack deliberately registers IPv4 only. Keep this in one place so
+// the production datapath and its protocol-family regression test share config.
+func newProtocolStack() *stack.Stack {
+	return stack.New(stack.Options{
+		NetworkProtocols: []stack.NetworkProtocolFactory{ipv4.NewProtocol},
+		TransportProtocols: []stack.TransportProtocolFactory{
+			tcp.NewProtocol,
+			udp.NewProtocol,
+			icmp.NewProtocol4,
+		},
+	})
 }
