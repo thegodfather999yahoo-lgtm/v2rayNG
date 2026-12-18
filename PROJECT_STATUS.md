@@ -1,0 +1,153 @@
+# Project Control File — v2rayNG + Tunnel-style UI + Hotspot
+
+> **This is the single source of truth for project scope, user requirements, completed work, pending work, and verification.**
+> Update this file whenever the user gives a new requirement or any project work is performed. Do not rely on chat history alone.
+
+- Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
+- Working branch: `hotspot-shizzi`
+- Current recorded branch HEAD: `a23e4fb9bbb9a775fb428ec05381882df9376045`
+- Status: **In progress — not release-ready; no verified APK yet.**
+- Last updated: 2026-12-18
+
+---
+
+## 1. Product definition
+
+Keep **v2rayNG as the actual application and technical foundation**. Build an original dark VPN interface inspired by the general visual style of Dark Tunnel; do not copy its branding, assets, exact layout, or proprietary implementation.
+
+The existing V2Ray/Xray core, profile management, subscriptions, protocols, DNS, routing, import/export, and existing settings must remain the foundation. The new UI must call the existing v2rayNG actions and state rather than replacing them with a different VPN engine.
+
+Integrate the **internet-sharing / hotspot capability from Shizzi** into v2rayNG as an in-app feature named **Hotspot**. Do not require installing the Shizzi app as the user-facing app. Shizuku remains an external helper/dependency where required by Shizzi.
+
+## 2. User requirements — acceptance checklist
+
+### Application foundation and compatibility
+- [x] Keep v2rayNG as the base application.
+- [x] Keep Xray; do not remove or replace the core.
+- [ ] Preserve and regression-test all existing server profiles, subscriptions, protocols, DNS, routing, import/export, and settings after UI work.
+- [ ] Produce a buildable application and a tested release APK.
+
+### Interface
+- [x] Create an original interface inspired by Dark Tunnel rather than copying it.
+- [x] Use a dark midnight/navy visual direction with cyan/teal accents.
+- [ ] Redesign the complete home screen, not only the theme colors.
+- [ ] Add a clear connection state and prominent connect/disconnect control.
+- [ ] Present selected server/profile and useful connection information.
+- [ ] Keep server selection, subscription management, settings, logs, and existing functions accessible.
+- [ ] Make all visible text accessible and localized according to project locale requirements.
+- [ ] Check layout on the user's Android phone and different screen sizes.
+
+### Hotspot / Shizzi integration
+- [ ] Integrate Shizzi's actual Kotlin/Android service and lifecycle.
+- [ ] Integrate its required Go datapath/native build outputs and packaging.
+- [ ] Integrate Shizuku UserService/AIDL and permission/state handling.
+- [ ] Add an in-app **Hotspot** screen/control and status/errors.
+- [ ] Route tethered client traffic through the active VPN tunnel.
+- [ ] Stop or safely disable tether routing when the VPN is unavailable; prevent unintended direct-network leakage.
+- [ ] Implement robust start/stop, cleanup, reconnect, and watchdog behavior.
+- [ ] Test on physical devices, including MIUI/POCO compatibility.
+
+### Traffic and network scope
+- [x] Configure the VPN path as full-tunnel for IPv4 by default, with v2rayNG itself excluded from its own VPN to avoid a routing loop.
+- [ ] Verify all intended phone applications use the VPN path and no unwanted bypass remains.
+- [ ] Verify hotspot clients use the same tunnel.
+- [ ] IPv6 work is explicitly **out of scope** per the user's instruction: “اترك مسار ipv6”. Do not add IPv6 work unless the user changes this requirement.
+
+### Project recordkeeping
+- [x] Keep this project control file in the GitHub repository.
+- [ ] Update this file after every new user requirement, code change, commit, test, build, or discovered blocker.
+- [ ] Record exact commit hashes and test results; never mark a task complete based only on code being written.
+- [ ] At the beginning of each continuation, read this file and continue from its pending checklist.
+
+---
+
+## 3. Work completed and committed
+
+Only items listed here have been committed to the branch. A commit does not by itself prove runtime behavior.
+
+| Work | Evidence | Verification |
+|---|---|---|
+| Created/used working branch `hotspot-shizzi` for this integration work | Branch name | Branch exists in repository history |
+| Added third-party notice for Shizzi (MIT notice recorded in earlier project work) | Commit `dd2a3b84cce0a3a383ddb6cfb96d62a91a4e7922` | File commit recorded; legal/source review still required before release |
+| Changed VPN per-app configuration to full-tunnel behavior, retaining the app's own-package exclusion to avoid VPN self-routing | [Commit 3a3d46c](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/3a3d46ce81590cdfccbf9d05e06f56d72e2d1e1e) | Source change committed; runtime/network behavior not verified |
+| Added Shizuku-related dependency/manifest/AIDL groundwork and Shizzi service contract file(s) | [Commit 5ddaa07](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805) | Integration groundwork only; not a working Shizzi engine |
+| Updated dark theme palette toward midnight navy with cyan/teal accents | [Commit a259067](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a259067f6a964c39d49d16e6ebb6b61b82bc9f3d) | Source committed; build/UI not verified |
+| Restyled connection bar/button with rounded tunnel-inspired controls | [Commit a23e4fb](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a23e4fb9bbb9a775fb428ec05381882df9376045) | Source committed; build/UI not verified |
+
+### Current branch change summary
+
+Compared with commit `5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805`, the latest recorded UI work changes:
+- `V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/compose/Theme.kt`
+- `V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainBottomBar.kt`
+
+The current recorded head is `a23e4fb9bbb9a775fb428ec05381882df9376045`.
+
+---
+
+## 4. Not completed — do not claim otherwise
+
+- The complete home screen has **not** been redesigned yet.
+- Shizzi's real Go datapath has **not** been integrated and built.
+- Hotspot start/stop service and tether routing have **not** been implemented end-to-end.
+- No in-app Hotspot screen is confirmed complete.
+- No physical-device validation has been performed.
+- No successful Gradle build or release APK is recorded.
+- No end-to-end verification of VPN traffic, hotspot traffic, kill/leak protection, or MIUI compatibility is recorded.
+- The theme and connection-bar commits are not proof of a working or installable application.
+
+---
+
+## 5. Next implementation order
+
+1. Read applicable `AGENTS.md` instructions, including the UI-scoped guide, before editing UI code.
+2. Inspect the full Shizzi repository tree and source/build requirements. Identify exact Kotlin, AIDL, Shizuku, Go module, native ABI, and Android API requirements.
+3. Design the complete v2rayNG home screen using existing Compose state/actions. Preserve existing server pager, subscription flows, settings, and dialogs.
+4. Build the Shizzi integration as a complete dependency chain (not selected Kotlin files without the datapath). Pin compatible versions and wire native build/packaging into CI.
+5. Add the Hotspot UI and connect it to the real service state, permission flow, VPN upstream detection, cleanup, and safety behavior.
+6. Add deterministic tests for changed logic; run the repository-required unit tests, Kotlin compile, and Play Store debug assembly.
+7. Run physical-device tests for service lifecycle, Shizuku permissions, VPN loss/reconnect, hotspot client routing, and MIUI behavior.
+8. Update this file with commit hashes and exact validation outcomes. Only then consider a release APK.
+
+## 6. Mandatory project update protocol
+
+For every continuation:
+1. Read `PROJECT_STATUS.md` first.
+2. Read the relevant source and scoped `AGENTS.md` before editing.
+3. Make a focused change on `hotspot-shizzi`.
+4. Run the required checks where the environment permits.
+5. Commit the code change.
+6. Update this file with:
+   - new requirement(s) from the user;
+   - files changed and why;
+   - commit SHA;
+   - checks actually run and their exact outcomes;
+   - checks not run and the reason;
+   - remaining work and blockers.
+7. Commit the updated project record.
+8. In the chat, report only what was actually changed and verified.
+
+**Never** say “done”, “built”, “tested”, “integrated”, or “ready to install” unless the corresponding implementation and evidence exist.
+
+---
+
+## 7. Key technical constraints
+
+- Android project root: `V2rayNG/`.
+- App package/namespace: `com.v2ray.ang`.
+- UI: Jetpack Compose / Material 3.
+- Settings persistence: use the existing MMKV/SettingsManager ownership; do not introduce a parallel preferences store for existing app settings.
+- Keep VPN, proxy-only, and root-mode branches intact unless a requirement explicitly scopes a change.
+- Do not modify generated `libv2ray.aar` or HEV libraries as a shortcut.
+- Preserve all existing profile/configuration formats; any migration must be backward compatible and tested.
+- All user-visible strings must follow repository localization rules.
+- Shizuku is a helper; the app remains v2rayNG.
+- Do not implement IPv6 in this project scope unless the user explicitly reopens it.
+
+## 8. Reference links
+
+- Main repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
+- Working branch: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/tree/hotspot-shizzi
+- Shizzi source: https://github.com/carlelieser/shizzi
+- Full-tunnel change: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/3a3d46ce81590cdfccbf9d05e06f56d72e2d1e1e
+- Shizuku/AIDL groundwork: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805
+- Latest recorded UI commit: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a23e4fb9bbb9a775fb428ec05381882df9376045
