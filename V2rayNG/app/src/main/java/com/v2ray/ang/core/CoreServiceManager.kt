@@ -243,7 +243,9 @@ object CoreServiceManager {
             },
         )
         networkMonitor = monitor
-        monitor.register()
+        if (!monitor.register()) {
+            networkMonitor = null
+        }
     }
 
     /**
