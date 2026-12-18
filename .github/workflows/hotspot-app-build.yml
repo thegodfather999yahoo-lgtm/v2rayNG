@@ -51,7 +51,7 @@ jobs:
 
       - name: Build HEV native libraries
         run: |
-          ABIS="armeabi-v7a arm64-v8a" bash compile-hevtun.sh
+          ABIS="arm64-v8a" bash compile-hevtun.sh
           cp -r libs "$GITHUB_WORKSPACE/V2rayNG/app/"
 
       - name: Set up Java
@@ -83,28 +83,28 @@ jobs:
           # Apply the Go 1.27 linkname compatibility flag to the gomobile process itself.
           # Keep the generated gomobile manifest compatible with the app's declared minSdk 24.
           export GOFLAGS="-ldflags=-checklinkname=0"
-          gomobile bind -target=android/arm64,android/arm -androidapi 24 -o V2rayNG/app/libs/libv2ray-hotspot.aar ./AndroidLibXrayLite ./V2rayNG/datapath
+          gomobile bind -target=android/arm64 -androidapi 24 -o V2rayNG/app/libs/libv2ray-hotspot.aar ./AndroidLibXrayLite ./V2rayNG/datapath
           test -s V2rayNG/app/libs/libv2ray-hotspot.aar
           python3 - <<'PY'
           import zipfile
           aar = "V2rayNG/app/libs/libv2ray-hotspot.aar"
           with zipfile.ZipFile(aar) as archive:
               names = set(archive.namelist())
-              for abi in ("arm64-v8a", "armeabi-v7a"):
+              for abi in ("arm64-v8a",):
                   expected = f"jni/{abi}/libgojni.so"
                   if expected not in names:
                       raise SystemExit(f"AAR missing {expected}")
               if "classes.jar" not in names:
                   raise SystemExit("AAR missing classes.jar")
-          print("Combined Xray + Shizzi AAR contains gomobile classes and both ARM JNI libraries")
+          print("Combined Xray + Shizzi AAR contains gomobile classes and the ARM64 JNI library")
           PY
 
-      - name: Assemble ARM Android debug APKs
+      - name: Assemble ARM64 Android debug APK
         working-directory: V2rayNG
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod 755 gradlew
-          ./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:lintPlaystoreDebug :app:assemblePlaystoreDebug -PNDK_VERSION="$APP_NDK_VERSION" -PABI_FILTERS="arm64-v8a;armeabi-v7a"
+          ./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:lintPlaystoreDebug :app:assemblePlaystoreDebug -PNDK_VERSION="$APP_NDK_VERSION" -PABI_FILTERS="arm64-v8a"
 
       - name: Verify native libraries in APKs
         run: |
@@ -113,9 +113,9 @@ jobs:
           import zipfile
 
           apks = glob.glob("V2rayNG/app/build/outputs/apk/playstore/debug/*.apk")
-          if len(apks) != 2:
-              raise SystemExit(f"Expected exactly two ARM ABI APK splits, found {len(apks)}: {apks}")
-          expected_abis = {"arm64-v8a", "armeabi-v7a"}
+          if len(apks) != 1:
+              raise SystemExit(f"Expected exactly one ARM64 APK split, found {len(apks)}: {apks}")
+          expected_abis = {"arm64-v8a"}
           observed_abis = set()
           import os
           import subprocess
@@ -149,7 +149,7 @@ jobs:
                   print(f"{apk}: required native libraries present for {abi}; minSdk=24")
 
           if observed_abis != expected_abis:
-              raise SystemExit(f"Expected ABI coverage {sorted(expected_abis)}, found {sorted(observed_abis)}")
+              raise SystemExit(f"Expected ARM64-only ABI coverage {sorted(expected_abis)}, found {sorted(observed_abis)}")
           PY
 
       - name: Upload debug APKs
