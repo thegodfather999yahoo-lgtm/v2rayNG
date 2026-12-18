@@ -578,3 +578,12 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - Fix commit: `fe672feca6432d2e5bc4a840bb2864c6c9a2460c`.
 - Fresh exact-commit validation is running as workflow `50382416114`. It must pass unit tests, Kotlin compilation, lint, APK assembly, and native-library ABI checks before this build is considered complete.
 - This correction addresses the confirmed lint blocker; it does not certify hidden API behavior, Shizuku permissions, actual hotspot routing, DNS, or battery performance on MIUI. Physical POCO X4 GT validation remains required.
+
+
+### ARM64-only packaging request — 2026-12-18
+
+- User explicitly requested dropping 32-bit ARM support from this packaging task.
+- Workflow `.github/workflows/hotspot-app-build.yml` now builds HEV for `arm64-v8a` only, binds the combined Xray + Shizzi AAR for `android/arm64` only, sets Gradle `PABI_FILTERS=arm64-v8a`, and verifies exactly one ARM64 APK split with required native libraries and minSdk 24.
+- Workflow change commit: `fffa81154f96e5844bea13b330e3af6fad470f05`.
+- The earlier validation run `50382416114` was for the pre-ARM64-only workflow and must not be used as evidence for the requested final package. A fresh workflow run triggered by the workflow change is required.
+- ARM32 is intentionally out of scope now. This does not prove runtime functionality on the user's MIUI device.
