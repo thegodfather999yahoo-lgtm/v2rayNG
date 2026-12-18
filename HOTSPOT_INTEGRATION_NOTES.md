@@ -29,6 +29,23 @@ The exact upstream AIDL contract was compared with this repository's `V2rayNG/ap
 - Shizzi documents that split tunneling/per-app proxy settings can prevent correct VPN detection. Hotspot must not be presented as working unless the active v2rayNG VPN is confirmed to cover all intended phone apps and the tethered clients' upstream is verified as the VPN-backed test network.
 - The upstream Shizzi UI/app is not to be embedded wholesale. Only the engine/service/lifecycle pieces required for the in-app Hotspot feature should be integrated; v2rayNG remains the host application.
 
+## Additional implementation blockers confirmed in this continuation
+
+### Datapath is explicitly dual-stack today
+The upstream `datapath/datapath.go` currently registers both `ipv4.NewProtocol` and `ipv6.NewProtocol`, installs both ICMPv4 and ICMPv6, and adds both IPv4 and IPv6 default routes. Its Kotlin session also provisions an IPv6 TUN address and logs/uses IPv6 DNS selection. This means copying the upstream datapath unchanged would bring IPv6 behavior into scope, contrary to the user's instruction. The datapath must be adapted and tested as IPv4-only before it is embedded; simply omitting an IPv6 address in Kotlin is insufficient because the Go netstack still registers IPv6 and routes it.
+
+### ABI mismatch
+The upstream gomobile task builds only `android/arm64` and `android/arm` (arm64-v8a and armeabi-v7a). The target v2rayNG app defaults to four ABI splits: arm64-v8a, armeabi-v7a, x86_64, and x86. A build that adds this AAR without reconciling ABI support risks producing x86/x86_64 APKs without the Go JNI library. The integration must either explicitly constrain the supported build outputs for this feature or provide and verify compatible native outputs for every declared ABI. The user's POCO X4 GT is arm64, but that does not justify silently breaking the other target ABIs.
+
+### Toolchain mismatch
+The upstream Shizzi workflow installs Go 1.26.3, gomobile, and NDK 27.0.12077973. The target v2rayNG workflow/build configuration currently uses NDK 30.0.16248370 and does not install Go or gomobile. The target Gradle project uses AGP 9.5.3 and Kotlin 2.5.0, while upstream Shizzi uses a separate build configuration. The gomobile task must be integrated into the target build and validated against the target's actual NDK/AGP setup; copying the upstream Gradle task verbatim is not yet proven compatible.
+
+### Scope of tethering
+Shizzi supports Wi-Fi, USB, Bluetooth, NCM, and Ethernet downstream handling. The requested in-app feature is a Hotspot feature; initially integrate and validate Wi-Fi hotspot only unless the user explicitly expands scope. Do not expose unsupported tethering modes as functional UI.
+
+### Fail-closed requirement
+The upstream Go datapath can bind sockets to the observed VPN network, but the session watchdog and teardown ordering are security-critical: on VPN loss, the tethering session must stop and downstream sharing must be released before any unbound socket can follow the physical default network. Tests must cover VPN disappearance during active client traffic and confirm no direct-network fallback.
+
 ## Existing target-repository state
 
 - Shizuku API/provider and HiddenApiBypass dependencies are already declared in `V2rayNG/app/build.gradle.kts`.
