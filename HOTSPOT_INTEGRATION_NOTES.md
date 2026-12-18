@@ -478,3 +478,11 @@ Unregister now marks the monitor inactive and cancels pending handover work whil
 - Fix commit: `fe672feca6432d2e5bc4a840bb2864c6c9a2460c`.
 - Revalidation workflow: `50382416114`; currently running. APK ABI verification and artifact upload are not yet confirmed.
 - Physical-device verification on MIUI remains outstanding.
+
+
+### ARM64-only build scope — 2026-12-18
+
+- Per user request, 32-bit ARM (`armeabi-v7a`) packaging was removed.
+- HEV native build, gomobile AAR target, Gradle ABI filters, and APK verification now target `arm64-v8a` only.
+- Workflow change commit: `fffa81154f96e5844bea13b330e3af6fad470f05`.
+- The earlier in-progress run used the prior two-ABI workflow and is not final validation. Await the fresh ARM64-only workflow for test, lint, assembly, native-library verification, and artifact upload results.
