@@ -32,13 +32,13 @@ internal object HotspotServicePolicy {
     }
 
     fun parseIpv4Literal(value: String): Inet4Address? {
-        val octet = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)"
-        if (!Regex("^$octet(\\.$octet){3}$").matches(value)) return null
+        val octet = "(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
+        if (!Regex("^$octet(\.$octet){3}$").matches(value)) return null
         return runCatching { InetAddress.getByName(value) as? Inet4Address }.getOrNull()
     }
 
-    private val tetheredStateLine = Regex("""^\\s*\\S+\\s+-\\s+TetheredState\\s+-""")
-    private val wifiInterface = Regex("""\\b(wlan\\d+|ap\\d+|swlan\\d+)\\b""")
+    private val tetheredStateLine = Regex("""^\s*\S+\s+-\s+TetheredState\s+-""")
+    private val wifiInterface = Regex("""\b(wlan\d+|ap\d+|swlan\d+)\b""")
     private val upstreamHints = listOf(
         "current upstream interface(s):",
         "current upstream:",
@@ -47,7 +47,7 @@ internal object HotspotServicePolicy {
         "mCurrentUpstream",
     )
     private val upstreamInterface =
-        Regex("""\\b(testtun\\d+|wlan\\d+|rmnet[a-z_]*\\d*|eth\\d+|ap\\d+|swlan\\d+)\\b""")
+        Regex("""\b(testtun\d+|wlan\d+|rmnet[a-z_]*\d*|eth\d+|ap\d+|swlan\d+)\b""")
 
     fun hasWifiDownstream(output: String): Boolean =
         output.lineSequence().any { line ->
