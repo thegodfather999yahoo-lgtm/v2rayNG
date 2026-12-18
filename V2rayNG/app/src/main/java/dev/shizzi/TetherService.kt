@@ -30,15 +30,8 @@ class TetherService : ITetherService.Stub() {
         dnsServers: String?,
     ): String {
         loggingEnabled = logging
-        if (!vpnMode.equals("ALWAYS", ignoreCase = true)) {
-            return errorStatus("VPN-required mode is mandatory; direct-network mode is disabled")
-        }
-        if (!wiredTethering.equals("OFF", ignoreCase = true)) {
-            return errorStatus("Only Wi-Fi hotspot is supported")
-        }
-        if (!isWifiHotspotOn) {
-            return errorStatus("Wi-Fi hotspot was not selected")
-        }
+        HotspotServicePolicy.startProblem(vpnMode, wiredTethering, isWifiHotspotOn)
+            ?.let { return errorStatus(it) }
         return runCatching { engine.start(dnsServers.orEmpty()) }
             .getOrElse { failure ->
                 Log.e(TAG, "start failed", failure)
