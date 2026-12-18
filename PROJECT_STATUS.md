@@ -20,7 +20,7 @@
 |---|---|---|
 | 1 | Build combined Xray + Shizzi native AAR | Complete in successful CI run |
 | 2 | Assemble, inspect, and publish ARM debug APKs | Complete; both APK archives independently inspected |
-| 3 | Implement Shizuku UserService/AIDL binding and lifecycle | Pending |
+| 3 | Implement Shizuku UserService/AIDL binding and lifecycle | Code committed; CI and device lifecycle checks pending |
 | 4 | Implement in-app Hotspot interface | Pending |
 | 5 | Route hotspot client traffic through active VPN with leak protection | Pending |
 | 6 | Device installation and runtime tests on POCO X4 GT/MIUI | Pending |
