@@ -234,3 +234,13 @@ For every continuation:
 - `Assemble ARM Android debug APKs` remains `in_progress`; `Verify native libraries in APKs` and `Upload debug APKs` remain pending. No artifact is listed yet.
 - This is still packaging validation only. It does not prove Shizuku service, Hotspot UI, tether-to-VPN routing, IPv4-only Kotlin session, fail-closed behavior, or physical-device compatibility.
 - Do not announce an installable APK until APK assembly, native-library verification, and artifact upload all succeed.
+
+
+## Android minSdk manifest compatibility fix (2026-12-18)
+
+- Run [50354300707](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50354300707) completed with failure during `:app:processPlaystoreDebugMainManifest`.
+- Exact cause: generated `libv2ray-hotspot.aar` declared `minSdkVersion 30` because the combined `gomobile bind` command used `-androidapi 30`, while the app intentionally supports `minSdk = 24`.
+- Changed the bind target to `-androidapi 24` so the generated AAR manifest matches the app's existing supported minimum instead of raising the app minimum or forcing `tools:overrideLibrary`.
+- This is a manifest compatibility correction; it does not prove that every Go dependency's runtime behavior is safe on API 24. APK assembly and native packaging must pass, and API 24+ runtime coverage remains to be tested.
+- Next validation must confirm the manifest merger succeeds, then verify both ARM APKs contain the required native libraries.
+- No Hotspot service/UI/tether routing behavior is implemented or verified by this build fix.
