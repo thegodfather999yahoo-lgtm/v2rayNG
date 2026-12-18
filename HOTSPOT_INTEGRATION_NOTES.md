@@ -414,3 +414,8 @@ Not yet verified by a new Play Store debug Gradle run or on a device. Timeout/un
 Commit `38b06ebc226c47c47b23f2eff70b6aa00dcbb8c0` gives each Shizuku bind attempt its own `ServiceConnection` and deferred result. All connection/disconnection callbacks validate object identity against the active attempt. Timeout and explicit unbind invalidate the attempt before unbinding its exact connection; a service returned after the await is accepted only if the attempt is still current and the binder is alive. This prevents a stale callback from a previous bind attempt from republishing an obsolete helper binder.
 
 The change has not yet passed a dedicated lifecycle regression test or the current Play Store debug CI run (`50375753091`, pending at last observation). Physical-device checks for delayed callback after timeout, unbind racing connection, binder death, and reconnect remain Not run. Treat this as source-level hardening only, not verified lifecycle behavior.
+
+
+## Deterministic bind-attempt registry and regression coverage (2026-12-18)
+
+Introduced `BindAttemptRegistry<T>` and integrated it into `TetherClient`. The registry allows callbacks to act only while their exact bind token is current. Added JVM tests covering timeout invalidation, an old attempt failing to invalidate a newer attempt, and explicit unbind idempotency. Commits: registry `3b5a5f40f9d8125c2ea56ccd8c0ab9f9b1774a3f`, tests `4b9bc5bab56bb6aba55d5ec77529ab2348d02547`, integration `4f5a33f990efc2b27f6485ad42d61413d096494a`. CI for the test commit was cancelled by later pushes; no successful Gradle result for the integrated HEAD is available yet. Do not mark the lifecycle fix verified until the exact HEAD passes unit tests and Kotlin compilation. Device-level checks remain outstanding.
