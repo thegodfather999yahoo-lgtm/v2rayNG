@@ -406,3 +406,28 @@ For every continuation:
 - The combined Android AAR run `50365451134` and app packaging run `50365451096` on the same code commit were still in progress at the last check; they do not include the later Pashto resource fix.
 - Fixed the previously observed Play Store lint blocker by adding the missing Pashto translation for `routing_settings_enable_rule` in `values-ps/strings.xml`. Commit: `00b4e25d5e15d79fb050834555e3fe451ac59572`.
 - **Not yet verified:** lint, Gradle assembly, native-library ZIP inspection, and APK artifact upload on the resource-fix commit. The translation is only a validation unblock; it does not implement Hotspot.
+
+
+## Phase 5 / user-requested phase 2 — protected Wi-Fi hotspot routing implementation (2026-12-18)
+
+### Source implementation committed
+
+- Added `dev.shizzi.VpnHotspotEngine` and connected `TetherService` to it. The previous service stub that always refused start is replaced by a Wi-Fi-only protected routing path.
+- Start is VPN-required: `vpnMode` must be `ALWAYS`, wired mode must be `OFF`, Wi-Fi sharing must be selected, and an active default Network with `TRANSPORT_VPN` and a nonzero network handle must exist before the TUN is created.
+- Creates one IPv4-only TestNetwork TUN (`192.0.2.2/24`), configures IPv4 DNS only (custom IPv4 literals or active-VPN IPv4 DNS; `1.1.1.1` only when the VPN advertises no IPv4 DNS), waits for a network whose interface matches the TUN and whose capabilities include `TRANSPORT_TEST`, and holds a TestNetwork keep-alive request.
+- Starts the combined gomobile datapath on the TUN fd and binds its TCP/UDP socket dialer to the active VPN's `Network.networkHandle`. The Go datapath refuses new dials while unbound; `SetNetwork(0)` is fail-closed and there is no direct-network mode.
+- Sets `TetheringManager.setPreferTestNetworks(true)`, restarts only Wi-Fi downstream through the shell-context `WifiManager.startTetheredHotspot` path, and waits until `dumpsys tethering` reports exactly the owned `testtunN` as upstream. It does not report ACTIVE before this check passes.
+- A 1-second VPN watchdog detects VPN loss or replacement. It clears the datapath binding and stops Wi-Fi sharing. If downstream shutdown cannot be positively confirmed, it deliberately retains the TestNetwork/TUN and test-network preference and retries cleanup rather than releasing the protected upstream and allowing physical-network fallback.
+- Normal teardown order is downstream stop/confirmation, clear test-network preference, stop datapath, tear down TestNetwork, unregister keep-alive callback, and close TUN fd. UserService destroy also requests teardown.
+- Platform support is explicitly gated to Android 12+ with the required TestNetwork/tethering/Wi-Fi APIs present. Unsupported OEM/API surfaces fail closed.
+- The copied Shizzi path is intentionally Wi-Fi only; USB/Ethernet/Bluetooth, IPv6, and VPN-optional modes are not included.
+
+### Regression tests and validation
+
+- Expanded `HotspotServicePolicyTest` to cover VPN-required-only start modes, Wi-Fi-only restriction, IPv4 DNS parsing (including IPv6 rejection), and exact sole-upstream verification.
+- Latest branch HEAD: `5555a0007527860f902d97640baeff29b8ff8a8a`.
+- Go datapath checks run `50370876673` on this HEAD: `go test ./... -count=1` and `go vet ./...` passed.
+- Android combined AAR run `50370876745` and app packaging run `50370876671` were in progress at the last observation. Do not treat AAR/Gradle compile/lint/assembly/APK ZIP inspection as passed until their runs complete successfully.
+- Relevant source commits: engine `3b733964261052a53cb4160549c04246fda335f9`; service connection `2ca9b73ea42d6633808212bc154df15e01cb2227`; policy/tests `54f9d04be4e14ee250c60123de1f24c5d6063e67`, `e9c62a4cadf4461dc9ef415e258bb281cebf940a`; final hardening `5d56529715eb7c04854ea052be199c2788b82cb2`, `29cd75d0ff8f0e969beece5f0036ae8ece41973e`, `3c3209cca44ba042d632f6242ed7cc93995b34f3`; Go comment correction `5555a0007527860f902d97640baeff29b8ff8a8a`.
+- **Not run:** Android emulator/physical-device validation. Specifically not tested on POCO X4 GT/MIUI: shell UserService context attribution, TestNetworkManager availability, hidden tethering API access, actual Wi-Fi upstream selection, real client TCP/UDP/DNS traffic, VPN disconnect/replacement, and stop failure cleanup. A green build cannot replace these runtime checks.
+- **Phase status:** protected routing code is implemented and Go tests pass, but phase 2 is **not yet verified complete** until Android AAR/Gradle validation and physical-device traffic/leak tests pass. No working Hotspot session or user-ready APK is claimed yet.
