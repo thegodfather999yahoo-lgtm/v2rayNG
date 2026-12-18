@@ -391,3 +391,10 @@ For every continuation:
 - CI triggered on the test commit: Go datapath workflow run `50365348415` (queued at last check); Android packaging workflow run `50365348468` (queued at last check). These are not test/build passes yet.
 - **Not run:** local `go test ./...` and `go vet ./...` because this session has GitHub repository access but no checked-out project runtime; wait for Actions results. **Not run:** Android emulator/physical-device VPN loss and hotspot traffic tests.
 - Task 5 remains **in progress**. The target still lacks the Android TestNetwork TUN/session implementation and tethering upstream preference/verification. No Hotspot runtime or APK is claimed.
+
+
+### Follow-up: test-double compile error and correction
+
+- The first Go CI attempt for the new regression test, run `50365348457`, failed at compile time because the fake `syscall.RawConn.Control` method used the wrong callback signature. This was a test-only interface mismatch; it did not reach test execution.
+- Corrected the fake method signature in commit `7bea9a77173e2af1b4c3319d78cf933649ff85d8`.
+- **Not yet verified:** the corrected test commit has not yet produced a reported green Go Actions run. The earlier successful Go run `50365332012` tested the previous commit without this new regression test and does not validate the correction.
