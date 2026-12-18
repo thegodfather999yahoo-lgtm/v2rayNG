@@ -255,3 +255,14 @@ For every continuation:
 - Corrected the step to explicitly `export GOFLAGS="-ldflags=-checklinkname=0"` before invoking gomobile, and separated the comments. This applies the compatibility flag to gomobile's child Go build processes; it does not modify or remove Xray.
 - Fix commit: `983f962a98b1c45e784c0e54ddefa5f7f5149d60`. Push-triggered validation should be checked for a new run. No AAR, APK, or artifact was produced by failed run 50356033798.
 - Validation still required: confirm the combined AAR step passes, then Gradle assembly, native-library ZIP verification, and artifact upload. The build remains packaging-only; Shizuku service, Hotspot UI, tether-to-VPN routing, leak prevention, and device tests remain incomplete.
+
+
+## Shizzi Android service architecture audit (2026-12-18)
+
+- Inspected current upstream `SessionService.kt`, `TetherService.kt`, `TetherSession.kt`, `ShizukuGate.kt`, upstream manifest, and this repository's copied `ITetherService.aidl`.
+- Upstream separates the app-process foreground `SessionService` (owns user-visible session state/notification and invokes the helper client) from the Shizuku UserService `TetherService` (owns privileged tethering/session operations). The AIDL interface in this repository is only the IPC contract; no implementation or Shizuku bind client is registered in the target manifest yet.
+- Upstream's privileged implementation depends on multiple session/resource/watchdog/network-inspection classes, not only `TetherService.kt`. A partial copy would leave unresolved lifecycle and cleanup behavior.
+- Upstream manifest requests protected `MANAGE_TEST_NETWORKS` and `TETHER_PRIVILEGED` permissions for the privileged helper context, and registers an app foreground service. These permissions and service declarations must be applied to the correct process/context and API guards; adding them to the normal app manifest alone does not grant them.
+- Upstream `TetherSession.kt` currently constructs IPv4 and IPv6 TUN addressing and DNS behavior. The user explicitly excluded IPv6; the Android session layer must be deliberately reduced to IPv4-only as well as the Go datapath before any service port is accepted.
+- Integration decision: port the minimal Wi-Fi hotspot path and required lifecycle/dependencies only; do not copy unrelated wired/USB/Ethernet, automation, tile, diagnostics, or settings features as though they were requested. Preserve Shizuku as the helper dependency and retain v2rayNG/Xray as the app/core.
+- This was a source audit only. No Kotlin service, AIDL implementation, manifest service, or Hotspot UI was added in this step.
