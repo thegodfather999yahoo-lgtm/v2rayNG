@@ -440,3 +440,11 @@ For every continuation:
 - Commits: implementation `8c0138baa43341aafaae45b62bd44bf5b220ea09`; regression test `394705b5799877d09e6a66237f59f2d99b0626f3`.
 - Validation: Play Store debug validation workflow run `50371315489` was started on exact branch HEAD `394705b5799877d09e6a66237f59f2d99b0626f3`; at this record it is in progress. Do not mark the test/build as passing until the workflow reports success.
 - Task 3 remains **implemented, verification pending**. The binder binding, contract version, death recipient, serialized operations, and permission observer are in source; emulator/physical-device checks for grant, binding, binder death, rebind, repeated start/stop, and helper teardown have not run. No Android device session is available through the current workflow.
+
+
+## Build blocker correction — 2026-12-18
+
+- Packaging run [50371315489](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50371315489) successfully built the combined Xray + Shizzi AAR, then failed at `:app:compilePlaystoreDebugKotlin` with `Unresolved reference 'addDnsServer'` in `VpnHotspotEngine.kt:215`. Unit tests, lint, APK assembly, archive verification, and artifact upload did not complete.
+- Fixed the compile-time SDK visibility issue by invoking the hidden `LinkProperties.addDnsServer(InetAddress)` method reflectively while retaining the explicit IPv4 DNS list. Commit: `9b7a48406875789a2ea4800e4fc210b961f7f8af`.
+- This is a source-level compile fix only. It has **not yet been verified by a new Gradle/CI run**, and reflection availability on POCO/MIUI remains unverified. Do not mark task 3, task 5, or APK packaging complete on this basis.
+- Not run: `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` on commit `9b7a48406875789a2ea4800e4fc210b961f7f8af`; no workflow run was returned by the commit-run query at this update.
