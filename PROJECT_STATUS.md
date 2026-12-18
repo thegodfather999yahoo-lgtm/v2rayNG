@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `4f1ab4969a5df0903c958536c2a9a10d50f2dd05`
+- Current recorded branch HEAD before this log update: `7bdaacc92d6919348226f11083af4b3a8ff31c08`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: refined group tabs/dark theme and documented the actual Shizzi engine, Go datapath, API, and CI integration requirements. See `e8a9efa2fb28279e28564524cbbdefe0dbf36778`, `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`, and `HOTSPOT_INTEGRATION_NOTES.md` commit `4f1ab4969a5df0903c958536c2a9a10d50f2dd05`.
+- Latest continuation: inspected Shizzi's real Go datapath/build workflow and documented additional IPv4-only, ABI, NDK/Go toolchain, Wi-Fi-only scope, and fail-closed requirements. Notes commit: `7bdaacc92d6919348226f11083af4b3a8ff31c08`.
 
 ---
 
@@ -95,10 +95,16 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 - Upstream requires Android API 30+ and Shizuku 13.6.0+. The target app's lower minSdk means explicit API gating is mandatory.
 - Upstream source includes dual-stack IPv4/IPv6 behavior; user has excluded IPv6 from scope. Do not copy upstream network setup wholesale without isolating the requested IPv4-only behavior.
 - Shizzi warns split tunneling/per-app proxy can prevent correct VPN detection. Hotspot cannot be marked active until the actual VPN-backed test-network upstream is verified.
+- New source-level finding: upstream Go datapath explicitly registers IPv4 and IPv6, installs ICMPv4/ICMPv6 and both default routes; Kotlin also provisions an IPv6 TUN address. Omitting only the Kotlin address is not enough to satisfy the user's IPv6 exclusion. The Go datapath must be adapted and tested IPv4-only before integration.
+- New build finding: upstream gomobile AAR targets arm64 and arm only, while v2rayNG defaults to arm64, armeabi-v7a, x86_64, and x86. Native ABI packaging must be reconciled to avoid broken x86 outputs.
+- New toolchain finding: Shizzi's workflow uses Go 1.26.3, gomobile, and NDK 27.0.12077973; target v2rayNG build uses NDK 30.0.16248370 and does not provision Go/gomobile. Compatibility must be proven rather than copying the upstream task blindly.
+- Scope decision retained: initially integrate Wi-Fi hotspot only; do not expose USB/Bluetooth/NCM/Ethernet as working features.
 
 ## 4. Validation log
 
 - No GitHub Actions workflow run was associated with code commit `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`; combined commit status returned no checks. This is not a successful build.
+- Continued source inspection of Shizzi `datapath/datapath.go`, `datapath/bind.go`, `app/build.gradle.kts`, `TetherSession.kt`, `TetherService.kt`, and its `.github/workflows/build.yml`; documented concrete IPv6, ABI, toolchain, and tethering-scope blockers in `HOTSPOT_INTEGRATION_NOTES.md` commit `7bdaacc92d6919348226f11083af4b3a8ff31c08`.
+- This continuation changed documentation only; no Kotlin/Go/Gradle implementation was added, and no Gradle, Go, APK, or device test was run.
 - The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
 - **Not run:** `./gradlew :app:compilePlaystoreDebugKotlin` — same blocker.
