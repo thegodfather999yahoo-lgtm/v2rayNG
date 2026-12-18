@@ -419,3 +419,8 @@ The change has not yet passed a dedicated lifecycle regression test or the curre
 ## Deterministic bind-attempt registry and regression coverage (2026-12-18)
 
 Introduced `BindAttemptRegistry<T>` and integrated it into `TetherClient`. The registry allows callbacks to act only while their exact bind token is current. Added JVM tests covering timeout invalidation, an old attempt failing to invalidate a newer attempt, and explicit unbind idempotency. Commits: registry `3b5a5f40f9d8125c2ea56ccd8c0ab9f9b1774a3f`, tests `4b9bc5bab56bb6aba55d5ec77529ab2348d02547`, integration `4f5a33f990efc2b27f6485ad42d61413d096494a`. CI for the test commit was cancelled by later pushes; no successful Gradle result for the integrated HEAD is available yet. Do not mark the lifecycle fix verified until the exact HEAD passes unit tests and Kotlin compilation. Device-level checks remain outstanding.
+
+
+## Tethering state parser correction (2026-12-18)
+
+A source review found that raw Kotlin regex strings in the engine used doubled backslashes for whitespace and word boundaries. That meant the parser could fail to recognize actual downstream/upstream records. The parsing logic was moved to pure `HotspotServicePolicy` helpers, the regex patterns were corrected, and JVM tests were added for active/inactive Wi-Fi tethering lines and TestNetwork versus physical upstream extraction. Commits: `790703605b2e4cc1379ef70f102a82b2936ead13`, `90b561acdb61bcfd3b37ae21682794ef87921edd`, `a3244d40578439fec1835860eaad62559c95f31c`, `254574662732c47783e0572759b6fa2d0cd958c9`, `9d70cc400fdcdb09956a7b65677cdb11f4cdc17c`. CI run `50376636470` was pending on an earlier commit and does not include the final regex correction. Current HEAD remains unverified; device tests are still required.
