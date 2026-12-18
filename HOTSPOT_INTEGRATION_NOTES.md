@@ -154,3 +154,11 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Root cause identified in upstream `github.com/wlynxg/anet v0.0.5` Android source: it declares `//go:linkname zoneCache net.zoneCache` and accesses Go's private IPv6 zone cache. AndroidLibXrayLite's module currently requires Go 1.27 and depends indirectly on anet v0.0.5, so downgrading the toolchain below the module's declared Go version is not a valid fix.
 - Targeted retry: invoke only the combined gomobile bind with `GOFLAGS="-ldflags=-checklinkname=0"`. This preserves the dependency's existing linkname behavior while bypassing Go 1.27's linker check for this one native bind step; it does not remove Xray or modify the Go source. This is a compatibility workaround, not a long-term upstream fix, and must be validated by the resulting AAR and APK checks.
 - Workflow edit is committed separately; inspect the next Actions run before claiming success. No APK or runtime feature is verified yet.
+
+
+## Targeted linker-workaround validation run (2026-12-18)
+
+- Workflow fix commit: `d9498b55b3c633d735f1c2b245abf95484bae3f2`.
+- New validation run: [50354300707](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50354300707).
+- Latest observed state: checkout and Android SDK setup succeeded; NDK installation succeeded; HEV native-library build was running. The Go 1.27 / gomobile bind step with the narrowly scoped `-checklinkname=0` compatibility flag had not started at the latest poll. No APK artifact exists for this run yet.
+- Important: this is a build-only validation workflow. Even if it succeeds, it proves native packaging and APK assembly only, not the Shizuku service, Hotspot UI, VPN routing, leak prevention, or physical-device behavior.
