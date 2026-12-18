@@ -280,6 +280,7 @@ The produced APKs are debug artifacts, not a release-signed or device-tested bui
 - Added `dev.shizzi.TetherService`, a no-argument Shizuku UserService binder implementation, with a versioned contract and explicit JSON status.
 - Added `TetherClient` to own the app-side Shizuku UserService binding, permission preflight, bind timeout, contract-version validation, binder-death recipient, serialized operations, and stop/unbind cleanup.
 - Added `ShizukuGate` to distinguish Shizuku not installed, not running, permission required, and authorized shell/root UID states, plus an explicit permission request entry point.
+- Added `ShizukuStateObserver` to publish binder-received and permission-result state changes with a lifecycle-bound listener.
 - Added deterministic tests for fail-closed start/stop behavior and Shizuku availability/permission classification.
 - Existing manifest already contains the Shizuku provider and API permission; no duplicate manifest entry was added. Existing Shizuku API/provider dependencies were reused.
 - The helper deliberately reports ERROR and refuses to start while the VPN-protected TUN/tethering engine is not wired. It never reports ACTIVE or pretends hotspot routing works. Actual engine integration belongs to task 5.
@@ -292,10 +293,11 @@ The produced APKs are debug artifacts, not a release-signed or device-tested bui
 - Shizuku gate: `2220f195bd7a8c235106b946ed1bfba2a4c9249b`, testable classifier `450607e949cb0e07aa6710dd1510b10eab58ca34`
 - binding client: `d4171a6c1df69b5cb6ddf8b3825893b44e9e92ff`, binder cleanup `6207151a1d86355b80e398fb8207548f99506c3d`, serialized lifecycle `a2f104d4a01eefad954cbc8513c0dcc4c23d40a9`, callback synchronization `cdc2a4e4637bddc6f90f1b2f7fda04e41cc164f1`
 - tests: `ab29c5edeaaab6e5f27412029ea167895fa027f9`, `7762050d8a41b4384bb9a3c027e8ef363f26b624`
+- Shizuku state observer: `3a7ed1dfb6694298e8e7b3b0414d806bbab6ecac`
 - CI validation command now includes `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`; concurrency hardening commit `ed12249fa6379d56ca0ee19f713ecdc9da5876f2`, lint addition `0a87e519cbbe10441c7eeb1cbed793f9a44b055c`.
 
 ### Verification status
 
-- **Not yet verified on branch HEAD:** the latest workflow run for the final code is queued/pending as of this update. Earlier runs were cancelled by the workflow concurrency guard; do not count them as build success.
+- **Not yet verified on branch HEAD:** workflow run `50360693568` for the latest service implementation is still in progress (HEV native build step). Earlier run `50360098835` reached Gradle but failed resolving the Kotlin Compose plugin `2.5.0`; treat this as a failed validation attempt, not a pass. The current run must complete the unit tests, Kotlin compile, lint, and APK assembly before claiming CI success.
 - **Not run:** emulator/physical-device Shizuku permission grant, shell UserService binding, binder death/rebind, repeated start/stop, and helper teardown. This requires an Android device/emulator with Shizuku running; no device session is available here.
 - Task 3 source implementation is committed, but mark it fully complete only after CI passes and the required device lifecycle scenarios pass. Task 5 still owns the actual protected tethering engine.
