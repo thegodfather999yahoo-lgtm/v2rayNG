@@ -301,3 +301,51 @@ The produced APKs are debug artifacts, not a release-signed or device-tested bui
 - **Not yet verified on branch HEAD:** workflow run `50360693568` for the latest service implementation is still in progress (HEV native build step). Earlier run `50360098835` reached Gradle but failed resolving the Kotlin Compose plugin `2.5.0`; treat this as a failed validation attempt, not a pass. The current run must complete the unit tests, Kotlin compile, lint, and APK assembly before claiming CI success.
 - **Not run:** emulator/physical-device Shizuku permission grant, shell UserService binding, binder death/rebind, repeated start/stop, and helper teardown. This requires an Android device/emulator with Shizuku running; no device session is available here.
 - Task 3 source implementation is committed, but mark it fully complete only after CI passes and the required device lifecycle scenarios pass. Task 5 still owns the actual protected tethering engine.
+
+
+## Task 5 protected-routing audit — 2026-12-18
+
+### Current target implementation is fail-closed only
+
+The target branch currently has these Shizuku integration files under `V2rayNG/app/src/main/java/dev/shizzi/`:
+
+- `ShizukuGate.kt`: Shizuku install/binder/permission classification.
+- `ShizukuStateObserver.kt`: lifecycle-bound binder and permission-result observer.
+- `TetherClient.kt`: app-side UserService binding, binder death observation, contract-version validation, operation serialization, and unbind.
+- `TetherService.kt`: UserService binder stub.
+- `HotspotServicePolicy.kt`: pure fail-closed start/stop status policy.
+
+The current `TetherService.start()` always calls `HotspotServicePolicy.start(engineReady = false)`. This is intentional safety behavior while no VPN-protected engine is attached. It does not create a TUN or datapath and does not start Wi-Fi tethering.
+
+### Required data path
+
+1. Shizuku UserService obtains the shell-attributed context and required privileged tethering/TestNetwork access.
+2. Create an IPv4-only TestNetwork TUN and retain ownership of the TUN fd, TestNetwork, and keep-alive callback.
+3. Start the already-built combined gomobile datapath on that TUN fd.
+4. Discover the currently active VPN Network and bind the datapath to that Network handle; do not bind to the physical underlay.
+5. Set the platform tethering preference to prefer test networks, restart/select only the Wi-Fi downstream, and verify that the only live tethering upstream is the owned TestNetwork interface.
+6. Only after all previous checks pass, report ACTIVE.
+7. Watch the VPN binding and tethering upstream continuously. On VPN loss, replacement failure, upstream mismatch, Shizuku binder death, or helper shutdown: stop Wi-Fi tethering first, release datapath, release TestNetwork, close the TUN descriptor, clear preference, and report ERROR/IDLE. No direct-network fallback.
+
+### Mandatory IPv4-only changes when importing upstream code
+
+- Replace the dual-stack address list in `TetherSession.tunAddresses()` with the single IPv4 TUN address.
+- Replace upstream `SessionDns` default DNS and parser with IPv4-only values; reject IPv6 literals rather than silently accepting them.
+- Confirm the Go datapath's production protocol factory registers IPv4 only and has no IPv6 route or ICMPv6 registration; preserve the existing IPv4 regression test.
+- Audit every copied Kotlin helper and test for IPv6 address creation, DNS defaults, routes, or fallback behavior before integration.
+
+### Fail-closed acceptance tests
+
+- VPN absent at start: reject before starting downstream tethering.
+- VPN appears after start: bind only after an active VPN handle is observed and verify the resulting upstream.
+- VPN lost: watchdog must stop downstream sharing and release TestNetwork/datapath; no packets may continue over the physical network.
+- VPN replaced: rebind to the new active VPN only after confirming the prior binding is gone; if rebinding fails, stop sharing.
+- Start/stop races and repeated stop: exactly one session/resource set; cleanup idempotent and complete.
+- Shizuku binder death or permission loss: fail closed and clean up any downstream that may remain.
+- Wi-Fi hotspot only; do not claim USB/Bluetooth/Ethernet support.
+
+### Current blockers
+
+The actual session engine is absent from the target branch. The upstream implementation is a multi-class dependency chain, not a single `TetherService.kt` copy. Its source currently includes dual-stack TUN/DNS behavior and optional modes that can run without a VPN; those must be removed or constrained before reuse. No code change in this audit claims to implement task 5.
+
+The most recent target app packaging run `50360693568` completed gomobile binding but failed at lint because `routing_settings_enable_rule` is missing from Pashto resources. APK assembly and artifact upload were skipped.
