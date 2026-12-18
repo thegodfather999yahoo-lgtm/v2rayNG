@@ -504,3 +504,33 @@ For every continuation:
 - Branch HEAD at this update: `018f8c7d4eabf2cef7892eeab01448e468bca935`.
 - **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, and the Android service lifecycle device scenarios on this exact HEAD. The in-progress packaging run `50377051642` was started on earlier commit `2a91b6a6800bdb85aa0d1a3bcac7648ce50cbb9c`, so it does not validate these latest lifecycle changes.
 - Task 3 remains source-hardened but not verified. Do not mark the lifecycle implementation complete until the exact HEAD passes unit tests/compile and Shizuku disconnect/rebind is exercised on an Android device.
+
+
+## Single-task comprehensive reliability audit (2026-12-18) — IN PROGRESS
+
+This is one consolidated audit task covering battery use, VPN/tether continuity, DNS correctness, dead code, and the changed Compose UI. Do not split it into separate user-facing tasks.
+
+### Confirmed fixes committed
+- NetworkMonitor now uses the manager-owned coroutine scope instead of creating an unmanaged scope for each handover. A late onLost event from the previous network no longer clears the newly active upstream. Handover callbacks verify the monitor instance and core state.
+- TetherClient now invalidates the exact bind attempt on Shizuku disconnect; late callbacks cannot republish a stale helper binder. Binder-death registration now returns an explicit Boolean so Kotlin does not infer Any.
+- Fixed tethering-output regex escaping so Wi-Fi downstream and TestNetwork/physical upstream parsing can recognize actual lines.
+- ping_socket.go now rejects an unbound VPN network before creating an ICMP socket. This closes a physical-network fallback that TCP/UDP already rejected. Regression test added.
+- Invalid/blank VPN DNS preferences now fall back to 1.1.1.1 instead of leaving the VPN interface with no DNS servers. Regression tests added.
+- The Shizuku helper now initializes targeted hidden-API exemptions for only the framework classes it reflects on (ActivityThread/ContextImpl/AttributionSource, TestNetworkManager, LinkProperties/LinkAddress, TetheringManager, WifiManager). Runtime permission/API behavior remains device-dependent.
+- Removed the unused GingerDnsAuto.kt provider catalog and its tests: it had no runtime call sites and never probed or changed live DNS. GINGER_DNS_AUTO.md remains a design note, not an active feature.
+
+### Battery and UI review
+- Confirmed that the branch's notification manager no longer runs the old 3-second traffic-stat polling loop.
+- Confirmed that automatic subscription refresh is deferred at or below 30% battery and parallel DNS queries are disabled during low-battery or severe-thermal conditions when the user has enabled that optional behavior.
+- Reviewed the changed Compose theme, group tabs, and connection bar for bounded animation/recomposition behavior. No new UI-specific defect was confirmed in that pass. The Hotspot-specific screen is still not implemented because the earlier UI task was explicitly skipped.
+
+### Verification
+- Go datapath workflow 50379074700 passed go test ./... -count=1 and go vet ./... on code commit d4f77eca2f2e6b60d7f41a2dcf972a7f05a03fd1.
+- Android AAR workflow 50379074735 passed on the same datapath commit.
+- Current Android app packaging workflow 50379495562 targets audit HEAD 6eaf1dec58f84718ad2d681c2c5d6be02a63a1ac and is pending/in progress. No APK artifact is claimed until this run passes and verifies both ABIs.
+- Not run: physical-device checks on POCO X4 GT/MIUI for Shizuku hidden APIs, TestNetwork setup, Wi-Fi tethering permission, client traffic, VPN loss/reconnect, and battery drain. These cannot be certified by JVM/CI tests.
+
+### Remaining before audit closure
+- Wait for exact-HEAD Android unit tests, Kotlin compilation, lint, APK assembly, and native-library verification.
+- Resolve any failures on exact HEAD, then record final artifact and run IDs.
+- Complete physical-device validation before claiming Hotspot routing or leak-prevention behavior works on MIUI.
