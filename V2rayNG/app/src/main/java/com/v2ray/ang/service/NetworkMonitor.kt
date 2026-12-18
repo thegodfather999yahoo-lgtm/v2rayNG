@@ -105,13 +105,20 @@ class NetworkMonitor(
      * Stops watching and drops the tracked state. Safe to call more than once.
      * The monitor lock also waits for an in-flight handover callback before returning.
      */
-    @Synchronized
     fun unregister() {
-        handoverJob?.cancel()
-        handoverJob = null
-        val wasRegistered = registered
-        registered = false
-        upstream = null
+        // Mark inactive under the same lock used by callbacks, then unregister outside
+        // the lock. A callback already queued by ConnectivityManager can still arrive,
+        // but it observes registered=false and performs no work. Avoid holding this
+        // monitor while calling into ConnectivityManager to prevent callback/unregister
+        // lock inversion on some Android builds.
+        val wasRegistered = synchronized(this) {
+            handoverJob?.cancel()
+            handoverJob = null
+            val wasActive = registered
+            registered = false
+            upstream = null
+            wasActive
+        }
         if (!wasRegistered) return
         try {
             connectivity.unregisterNetworkCallback(callback)
