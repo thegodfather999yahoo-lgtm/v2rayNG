@@ -534,3 +534,10 @@ This is one consolidated audit task covering battery use, VPN/tether continuity,
 - Wait for exact-HEAD Android unit tests, Kotlin compilation, lint, APK assembly, and native-library verification.
 - Resolve any failures on exact HEAD, then record final artifact and run IDs.
 - Complete physical-device validation before claiming Hotspot routing or leak-prevention behavior works on MIUI.
+
+
+### Audit follow-up — NetworkMonitor unregister ordering (2026-12-18)
+
+- Changed unregister to mark the monitor inactive and cancel pending handover work under the monitor lock, then call ConnectivityManager.unregisterNetworkCallback outside the lock. Queued callbacks observe the inactive state and no-op; this avoids lock inversion between framework callback dispatch and unregister.
+- Code commit: 44064c1f4250556b43727934c618b32f6ebb1d2c.
+- Current code HEAD: 44064c1f4250556b43727934c618b32f6ebb1d2c. Exact-HEAD Android packaging workflow 50379838958 is pending; previous run 50379495562 targets the prior code commit and must not be used to claim this final change passed.
