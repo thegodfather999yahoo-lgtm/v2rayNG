@@ -182,3 +182,5 @@ This document records source inspection only. It is not evidence that the Hotspo
 - This is a manifest compatibility correction; it does not prove that every Go dependency's runtime behavior is safe on API 24. APK assembly and native packaging must pass, and API 24+ runtime coverage remains to be tested.
 - Next validation must confirm the manifest merger succeeds, then verify both ARM APKs contain the required native libraries.
 - No Hotspot service/UI/tether routing behavior is implemented or verified by this build fix.
+
+- Follow-up validation run [50356033798](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50356033798) was triggered by workflow fix commit `8451fccf2bc12c0078a53c238f55fc2a01a50923`; latest check: run is `in_progress`, no artifacts yet.
