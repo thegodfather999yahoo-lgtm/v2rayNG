@@ -465,3 +465,13 @@ For every continuation:
 - Commit: `467de6933ccd382ed3279c0c0e015ee9ed75560a`.
 - Validation: source change committed; no new Android CI result has yet been confirmed for this commit. Required Kotlin unit tests, compile, and physical-device binder-death/rebind checks remain pending.
 - This addresses the publication race only. The separate stale callback / timeout / unbind serialization concern remains open and must not be considered fixed.
+
+
+## Shizuku binding-attempt lifecycle hardening (2026-12-18)
+
+- Replaced the shared singleton `ServiceConnection` with a distinct connection object per bind attempt. Each callback now checks attempt identity before publishing a service proxy, so a late callback from a timed-out or explicitly unbound attempt cannot resurrect stale state.
+- Timeout and unbind invalidate the active attempt, complete its pending deferred exceptionally, clear the published binder, and unbind that exact connection. After awaiting connection, the caller rechecks that the same attempt is still current and the binder is alive.
+- Code commit: `38b06ebc226c47c47b23f2eff70b6aa00dcbb8c0`.
+- Branch HEAD verified as `38b06ebc226c47c47b23f2eff70b6aa00dcbb8c0` at this update. Play Store debug workflow run `50375753091` was queued/pending; no job result or artifact was available at the time of this note.
+- **Not run:** targeted lifecycle JVM regression test (no dedicated test exists yet); `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, and `:app:assemblePlaystoreDebug` pending CI. **Not run:** Shizuku bind/timeout/unbind/device scenarios on POCO X4 GT/MIUI.
+- Task 3 remains partially complete. The attempt-identity race is addressed in source, but this is not runtime-verified. Add deterministic tests for stale callbacks, timeout invalidation, explicit unbind, and disconnect; then validate on a device.
