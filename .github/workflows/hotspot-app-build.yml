@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: hotspot-app-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   assemble-playstore-debug:
     name: Assemble Play Store debug APKs with Shizzi datapath
