@@ -84,6 +84,16 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Added `.github/workflows/hotspot-aar.yml` in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`.
 - The workflow installs Go 1.26.3, the exact `golang.org/x/mobile` revision pinned in `datapath/go.mod`, Java 21, and Android NDK 27.0.12077973.
 - It runs `gomobile init`, then attempts `gomobile bind -target=android/arm64,android/arm -androidapi 30` and uploads the resulting AAR as a GitHub Actions artifact.
-- Workflow run `50349713911` was queued when this note was written. The AAR build is **not yet verified**; inspect the run before wiring the output into Gradle.
+- Workflow run `50349713911` completed successfully. Artifact `shizzi-datapath-android-aar` (artifact ID `17250157242`, 7,966,496 bytes) was uploaded. This confirms AAR generation for arm64 and arm; it does not confirm Gradle consumption or app runtime.
 - This workflow currently produces only arm64 and arm AAR outputs. The app still declares x86_64 and x86 APK splits. Do not silently add an incomplete AAR to the app's `libs` folder or break those ABI outputs. Resolve ABI policy and add explicit packaging/build checks before app integration.
 - The separate Go test/vet workflow passed in run `50323425055` on commit `e06c52d7099bf7debed791f151a973813e22af28`.
+
+
+## AAR build result confirmed (2026-12-18)
+
+- Run: [50349713911](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50349713911) — conclusion: success.
+- Build steps confirmed successful: Android NDK installation, pinned gomobile installation, `gomobile init`, `gomobile bind -target=android/arm64,android/arm -androidapi 30`, and artifact upload.
+- Artifact: `shizzi-datapath-android-aar`, ID `17250157242`, size 7,966,496 bytes.
+- This is a standalone native datapath library artifact only. It is not yet added to the app's Gradle dependency resolution, not yet packaged into an APK, and not yet called by a Kotlin Shizuku service.
+- Important compatibility issue before integration: the app declares four ABI outputs by default, while the AAR only contains arm64 and ARMv7 native libraries. Any build consuming it must either restrict the supported ABI set for that build or supply/test all remaining ABI libraries. Do not claim x86 support with missing `libgojni.so`.
+- Next work: implement a pinned, reproducible artifact handoff into the Android app build; then port/adapt Shizzi's service lifecycle and VPN-upstream enforcement. The upstream session currently includes an IPv6 TUN address and IPv6 DNS behavior; those must be removed or gated in the adapted implementation to respect the user's explicit IPv6 exclusion.
