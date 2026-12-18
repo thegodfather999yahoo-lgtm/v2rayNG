@@ -199,3 +199,12 @@ For every continuation:
 - A push-triggered validation run was requested by the commit; its status must be checked before claiming the combined AAR or APK succeeded.
 - The prior steps (HEV native build, Java/Go setup, gomobile installation) passed. The combined bind, Gradle assembly, APK verification, and artifact upload were skipped after the path failure.
 - No APK is verified yet. Kotlin Shizuku service, Hotspot UI, tether routing, fail-closed behavior, and device tests remain unimplemented.
+
+
+## Shizzi source audit and current validation (2026-12-18)
+
+- Run [50352977978](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50352977978) is progressing after the workspace path correction. Latest observed: checkout, Android SDK, NDK installation, HEV native build, and Java setup passed; Go setup was running. The combined gomobile bind and Gradle packaging had not started at the last poll. No APK artifact was present at that poll.
+- Confirmed from upstream gomobile documentation/source that `gomobile bind` accepts package arguments and calls `packages.Load(..., args...)`; a single invocation can bind multiple packages. This supports the combined-AAR strategy. Source: https://golang.org/x/mobile/cmd/gomobile and https://github.com/golang/mobile/blob/master/cmd/gomobile/bind.go.
+- Audited upstream Shizzi's key session sources. Its current `TetherSession` still provisions both IPv4 and IPv6 TUN addresses, defines IPv6 DNS defaults, and uses an IPv6 TUN constant; `SessionDns` accepts IPv6 DNS addresses. These files must be deliberately adapted to IPv4-only before importing the service/session layer. The embedded Go datapath already registers IPv4 only, but that alone does not make the Kotlin session IPv4-only.
+- Shizzi's service also depends on a substantial set of session, watchdog, network inspection, tethering, and permission classes; do not copy only `TetherService.kt` and claim integration. The AIDL interface already present in this repository is a groundwork copy, not a running Shizuku service.
+- No production Kotlin files were changed in this audit. No Hotspot runtime feature is claimed complete.
