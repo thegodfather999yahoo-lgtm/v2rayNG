@@ -258,3 +258,15 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Parsed each binary Android manifest: package `com.v2ray.ang.eco`, version `2.4.5`, minSdk `24`, targetSdk `37`. Both archives are structurally readable and include the expected classes and native libraries.
 - Phase 2 is complete for **debug APK packaging and artifact inspection**. This does not certify physical-device installation, app runtime, Shizuku helper operation, Hotspot UI, or VPN tether routing; those remain in phases 3-6. No physical POCO X4 GT test was performed.
 - Follow-up CI hardening commits: HEV ABI override `81c26f3ec9c91544e16107bd3a3620dab85e80fd`; stricter AAR/APK ABI and minSdk verification `12efaa4cce8e37c26991415a70df9cd9a2da5cdb`. These trigger additional validation runs; the successful artifact above remains the inspected build.
+
+
+## Current six-task status (2026-12-18)
+
+1. Combined Xray + Shizzi native AAR: built successfully.
+2. ARM debug APK packaging and archive inspection: complete for arm64-v8a and armeabi-v7a; see artifact `17253889815` and the phase-2 inspection record in PROJECT_STATUS.md.
+3. Shizuku UserService/AIDL lifecycle implementation: pending.
+4. In-app Hotspot UI: pending.
+5. VPN routing for tethered clients and leak protection: pending.
+6. POCO X4 GT/MIUI physical-device validation: pending.
+
+The produced APKs are debug artifacts, not a release-signed or device-tested build. The current packaging hardening workflow runs are still in progress; the already-published successful artifact was separately downloaded and inspected.
