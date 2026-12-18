@@ -27,6 +27,14 @@ class ShizukuGateTest {
     }
 
     @Test
+    fun unknownUidNeverCountsAsAuthorized() {
+        assertEquals(
+            ShizukuState.PermissionRequired,
+            resolveShizukuState(true, true, true, -1),
+        )
+    }
+
+    @Test
     fun reportsAuthorizedShellAndRootIdentities() {
         assertEquals(
             ShizukuState.Ready(uid = 2000, isRoot = false),
