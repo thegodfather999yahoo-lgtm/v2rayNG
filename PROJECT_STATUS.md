@@ -603,3 +603,10 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - ARM64 workflow run `50384886425` confirmed that the combined AAR, Kotlin compilation, unit tests, and `assemblePlaystoreDebug` completed. Lint still failed on the `setupTestNetwork` API-29 helper call because a Kotlin `check(Build.VERSION.SDK_INT >= Q)` assertion was not recognized as a version guard. APK verification and artifact upload were skipped; no APK artifact exists.
 - Replaced the assertion with an explicit early-exit `if (Build.VERSION.SDK_INT < Q) error(...)` immediately before the call. Commit: `eeafa9031e02cea1fcf9ab7adca1743fd456506e`.
 - A fresh CI run must pass Lint and native APK verification before this build can be called successful. Device-level routing, Shizuku permissions, and UI checks remain unrun.
+
+
+### API 30 keep-alive request guard — 2026-12-18
+
+- ARM64 workflow `50386246917` built HEV and the combined Xray + Shizzi AAR, passed Kotlin compilation and unit tests, and assembled the APK. Lint then failed on `NetworkRequest.Builder.clearCapabilities()` because that method requires API 30 while the app minSdk is 24. APK verification/upload were skipped.
+- Added an explicit Android 11 (API 30) early-exit guard inside `requestTestNetworkKeepAlive()` before the call. The engine is already gated to Android 12+ for hotspot start. Commit: `51cce13b748c0ac9cb55151e8996e6af853bacdb`.
+- A fresh workflow run is required. No verified APK artifact exists yet.
