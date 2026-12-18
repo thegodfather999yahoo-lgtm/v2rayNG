@@ -188,3 +188,14 @@ For every continuation:
 - Full-tunnel change: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/3a3d46ce81590cdfccbf9d05e06f56d72e2d1e1e
 - Shizuku/AIDL groundwork: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805
 - Latest recorded UI commit: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a23e4fb9bbb9a775fb428ec05381882df9376045
+
+
+## Workspace path correction (2026-12-18)
+
+- Validation run [50351591000](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50351591000) failed in the combined gomobile step before compilation. Exact error: `go: directory AndroidLibXrayLite does not exist`.
+- Root cause: the workflow ran the workspace command with `working-directory: V2rayNG`, but `AndroidLibXrayLite` is a repository-root submodule while the Shizzi module is `V2rayNG/datapath`. The workspace paths were inconsistent with the actual repository tree.
+- Corrected `.github/workflows/hotspot-app-build.yml` to execute the gomobile workspace from repository root and use `./AndroidLibXrayLite` plus `./V2rayNG/datapath`, writing the combined AAR to `V2rayNG/app/libs/libv2ray-hotspot.aar`.
+- Fix commit: `bf313546bfb23bc29e687517d430499374718170`.
+- A push-triggered validation run was requested by the commit; its status must be checked before claiming the combined AAR or APK succeeded.
+- The prior steps (HEV native build, Java/Go setup, gomobile installation) passed. The combined bind, Gradle assembly, APK verification, and artifact upload were skipped after the path failure.
+- No APK is verified yet. Kotlin Shizuku service, Hotspot UI, tether routing, fail-closed behavior, and device tests remain unimplemented.
