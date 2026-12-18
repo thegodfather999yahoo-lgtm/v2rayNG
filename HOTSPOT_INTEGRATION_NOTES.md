@@ -494,3 +494,10 @@ Unregister now marks the monitor inactive and cancels pending handover work whil
 - CI run `50382714737` confirmed native HEV compilation, combined Xray + Shizzi AAR creation, Kotlin compilation, unit tests, and APK assembly all ran successfully. The job then failed at Lint, so APK ABI/native-library verification and artifact upload did not run.
 - Lint's unique failure was the API-29 `setupTestNetwork` call in `VpnHotspotEngine.start()`. A helper-level `@RequiresApi(Q)` annotation did not satisfy Lint because the API gate was hidden inside `isPlatformSupported()`.
 - Added a direct SDK guard at the call site in commit `4e6539dbbe5f402fb5e556fcdf3a063efe39559a`. This is a lint/API-safety correction, not proof of runtime support; rerun CI before marking it verified.
+
+
+## Lint guard retry — 2026-12-18
+
+- Run `50384886425` built the ARM64 combined AAR, compiled Kotlin, passed unit tests, and assembled the APK, but failed Lint at the `setupTestNetwork` call. Lint did not treat Kotlin `check(Build.VERSION.SDK_INT >= Q)` as a guard.
+- Changed the guard to an explicit `if (Build.VERSION.SDK_INT < Q) error(...)` before invoking the API-29 helper. Commit: `eeafa9031e02cea1fcf9ab7adca1743fd456506e`.
+- Awaiting a new CI run; no verified APK artifact is available yet.
