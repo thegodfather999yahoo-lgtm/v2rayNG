@@ -17,7 +17,6 @@ import datapath.Datapath
 import datapath.Session
 import java.net.Inet4Address
 import java.net.InetAddress
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
@@ -228,7 +227,9 @@ internal class VpnHotspotEngine(private val context: Context) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             connectivity.allNetworks.firstOrNull { network ->
-                connectivity.getLinkProperties(network)?.interfaceName == name
+                val capabilities = connectivity.getNetworkCapabilities(network)
+                connectivity.getLinkProperties(network)?.interfaceName == name &&
+                    capabilities?.hasTransport(testTransportType()) == true
             }?.let { return it }
             Thread.sleep(POLL_MS)
         }
@@ -236,9 +237,7 @@ internal class VpnHotspotEngine(private val context: Context) {
     }
 
     private fun requestTestNetworkKeepAlive() {
-        val transport = runCatching {
-            NetworkCapabilities::class.java.getField("TRANSPORT_TEST").getInt(null)
-        }.getOrDefault(7)
+        val transport = testTransportType()
         val request = NetworkRequest.Builder()
             .clearCapabilities()
             .addTransportType(transport)
@@ -247,6 +246,10 @@ internal class VpnHotspotEngine(private val context: Context) {
         connectivity.requestNetwork(request, callback)
         keepAlive = callback
     }
+
+    private fun testTransportType(): Int = runCatching {
+        NetworkCapabilities::class.java.getField("TRANSPORT_TEST").getInt(null)
+    }.getOrDefault(7)
 
     private fun setPreferTestNetworks(prefer: Boolean) {
         val manager = tetheringManager ?: error("TetheringManager unavailable")
@@ -268,12 +271,12 @@ internal class VpnHotspotEngine(private val context: Context) {
     }
 
     private fun startWifiTethering() {
-        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            ?: error("WifiManager unavailable")
-        val configClass = Class.forName("android.net.wifi.SoftApConfiguration")
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             "Wi-Fi tethered hotspot API requires Android 11 or newer"
         }
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            ?: error("WifiManager unavailable")
+        val configClass = Class.forName("android.net.wifi.SoftApConfiguration")
         val method = wifi.javaClass.getMethod("startTetheredHotspot", configClass)
         val accepted = method.invoke(wifi, null) as? Boolean ?: false
         check(accepted) { "WifiManager.startTetheredHotspot rejected the request" }
@@ -351,6 +354,7 @@ internal class VpnHotspotEngine(private val context: Context) {
                 if (current != handle) {
                     Log.e(TAG, "VPN lost or replaced; stopping Wi-Fi downstream fail-closed")
                     synchronized(this) {
+                        if (!isRunning || boundVpnHandle != handle) return@Thread
                         runCatching { datapath?.setNetwork(0L) }
                         state = "ERROR"
                         detail = "VPN lost or replaced; shutting down Hotspot"
