@@ -1,0 +1,463 @@
+package dev.shizzi
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkAddress
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.WifiManager
+import android.os.Binder
+import android.os.Build
+import android.os.IBinder
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import datapath.Datapath
+import datapath.Session
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * Owns the complete Wi-Fi downstream -> TestNetwork TUN -> Go netstack -> active VPN path.
+ *
+ * The helper runs as Shizuku shell. Every unsupported/ambiguous platform operation fails
+ * closed. In particular, if downstream shutdown cannot be confirmed, the TestNetwork is
+ * deliberately retained so tethering cannot fall back to the physical default network.
+ */
+internal class VpnHotspotEngine(private val context: Context) {
+    private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val testNetworkManager: Any? by lazy { context.getSystemService("test_network") }
+    private val testNetworkManagerClass: Class<*>? by lazy {
+        runCatching { Class.forName("android.net.TestNetworkManager") }.getOrNull()
+    }
+    private val tetheringManager: Any? by lazy { context.getSystemService("tethering") }
+
+    private var tunInterface: Any? = null
+    private var tunDescriptor: ParcelFileDescriptor? = null
+    private var testNetwork: Network? = null
+    private var keepAlive: ConnectivityManager.NetworkCallback? = null
+    private var datapath: Session? = null
+    private var interfaceName: String? = null
+    private var downstreamMayBeUp = false
+    private var isRunning = false
+    private var state = "IDLE"
+    private var detail = "not started"
+    private var boundVpnHandle = 0L
+    private var watcher: Thread? = null
+
+    @Synchronized
+    fun start(customDnsText: String): String {
+        if (isRunning) return status()
+        if (hasOwnedResources()) {
+            state = "ERROR"
+            detail = "previous session still owns resources; stop it before starting again"
+            return status()
+        }
+        state = "STARTING"
+        detail = "checking active VPN"
+        try {
+            check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "TestNetwork TUN requires Android 10 or newer"
+            }
+            val vpn = activeVpn()
+                ?: error("VPN_REQUIRED: connect the phone VPN before enabling Hotspot")
+            val dns = resolveDns(customDnsText, vpn)
+            val manager = testNetworkManager
+                ?: error("TestNetwork service is unavailable for the Shizuku helper")
+            val managerClass = testNetworkManagerClass
+                ?: error("TestNetworkManager API is unavailable on this Android build")
+
+            val tun = createTun(managerClass, manager)
+            tunInterface = tun
+            interfaceName = invokeString(tun, "getInterfaceName")
+            tunDescriptor = invoke(tun, "getFileDescriptor") as? ParcelFileDescriptor
+                ?: error("TestNetworkInterface returned no TUN file descriptor")
+
+            val lifetime = Binder()
+            setupTestNetwork(managerClass, manager, interfaceName!!, dns, lifetime)
+            testNetwork = awaitTestNetwork(interfaceName!!, TEST_NETWORK_TIMEOUT_MS)
+            requestTestNetworkKeepAlive()
+
+            val session = Datapath.start(tunDescriptor!!.fd.toLong(), TUN_MTU.toLong())
+            datapath = session
+            session.setNetwork(vpn.networkHandle)
+            boundVpnHandle = vpn.networkHandle
+
+            setPreferTestNetworks(true)
+            stopWifiTethering()
+            startWifiTethering()
+            downstreamMayBeUp = true
+
+            check(awaitSoleUpstream(interfaceName!!, UPSTREAM_TIMEOUT_MS)) {
+                "UPSTREAM_NOT_VERIFIED: tethering did not select only ${interfaceName}"
+            }
+
+            isRunning = true
+            state = "ACTIVE"
+            detail = "Wi-Fi clients are routed through VPN via ${interfaceName}"
+            startVpnWatchdog(vpn.networkHandle)
+            Log.i(TAG, "Hotspot active; datapath pinned to VPN handle ${vpn.networkHandle}")
+            return status()
+        } catch (failure: Throwable) {
+            Log.e(TAG, "Hotspot start failed", failure)
+            state = "ERROR"
+            detail = "${failure.javaClass.simpleName}: ${failure.message}"
+            // If startTetheredHotspot may have succeeded, keep the protected TUN and
+            // TestNetwork until downstream shutdown is positively confirmed.
+            if (downstreamMayBeUp && !stopDownstreamAndConfirm()) {
+                datapath?.setNetwork(0L)
+                detail += "; downstream shutdown unconfirmed, protected TestNetwork retained"
+                startCleanupRetry()
+            } else {
+                releaseResources()
+            }
+            isRunning = false
+            return status()
+        }
+    }
+
+    @Synchronized
+    fun stop(): String {
+        if (!hasOwnedResources() && !downstreamMayBeUp) {
+            state = "IDLE"
+            detail = "stopped"
+            return status()
+        }
+        state = "STOPPING"
+        isRunning = false
+        stopVpnWatchdog()
+        // Stop new upstream dials immediately. Existing sockets remain pinned to the
+        // old VPN Network; they are never rebound to the physical default network.
+        runCatching { datapath?.setNetwork(0L) }
+            .onFailure { Log.e(TAG, "Could not unbind datapath during stop", it) }
+
+        if (downstreamMayBeUp && !stopDownstreamAndConfirm()) {
+            state = "ERROR"
+            detail = "Wi-Fi downstream is still present or its shutdown cannot be verified; protected TestNetwork retained"
+            startCleanupRetry()
+            return status()
+        }
+
+        releaseResources()
+        state = "IDLE"
+        detail = "stopped; Wi-Fi downstream confirmed down"
+        return status()
+    }
+
+    @Synchronized
+    fun status(): String = org.json.JSONObject().apply {
+        put("state", state)
+        put("detail", detail)
+        put("engineReady", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        put("vpnBound", boundVpnHandle != 0L && isRunning)
+        put("interface", interfaceName ?: org.json.JSONObject.NULL)
+    }.toString()
+
+    private fun activeVpn(): Network? {
+        val active = connectivity.activeNetwork ?: return null
+        val caps = connectivity.getNetworkCapabilities(active) ?: return null
+        return active.takeIf { caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && it.networkHandle != 0L }
+    }
+
+    private fun resolveDns(text: String, vpn: Network): List<InetAddress> {
+        val custom = text.split(Regex("[\\s,]+")).filter(String::isNotBlank)
+        if (custom.isNotEmpty()) {
+            return custom.map { literal ->
+                val address = parseIpv4Literal(literal)
+                    ?: error("DNS must contain IPv4 literals only: $literal")
+                address
+            }.distinct()
+        }
+        val vpnDns = connectivity.getLinkProperties(vpn)?.dnsServers.orEmpty()
+            .filterIsInstance<Inet4Address>()
+        return vpnDns.ifEmpty { listOf(InetAddress.getByName("1.1.1.1") as Inet4Address) }
+    }
+
+    private fun parseIpv4Literal(value: String): Inet4Address? {
+        if (!value.matches(Regex("^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"))) {
+            return null
+        }
+        return runCatching { InetAddress.getByName(value) as? Inet4Address }.getOrNull()
+    }
+
+    private fun createTun(owner: Class<*>, manager: Any): Any {
+        val address = LinkAddress::class.java
+            .getDeclaredConstructor(InetAddress::class.java, Int::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+            .newInstance(InetAddress.getByName(TUN_ADDRESS), TUN_PREFIX)
+        val collection = runCatching {
+            owner.getMethod("createTunInterface", java.util.Collection::class.java)
+                .invoke(manager, listOf(address))
+        }.getOrNull()
+        if (collection != null) return collection
+
+        val arrayType = Class.forName("[Landroid.net.LinkAddress;")
+        val method = owner.getMethod("createTunInterface", arrayType)
+        val array = java.lang.reflect.Array.newInstance(LinkAddress::class.java, 1)
+        java.lang.reflect.Array.set(array, 0, address)
+        return method.invoke(manager, array)
+            ?: error("createTunInterface returned null")
+    }
+
+    private fun setupTestNetwork(
+        owner: Class<*>,
+        manager: Any,
+        name: String,
+        dns: List<InetAddress>,
+        lifetime: IBinder,
+    ) {
+        val properties = LinkProperties().apply {
+            setInterfaceName(name)
+            dns.forEach { addDnsServer(it) }
+        }
+        // Do not fall back to the interface-only overload: it cannot guarantee the
+        // IPv4 DNS configuration that the protected tethering network requires.
+        val method = owner.getMethod(
+            "setupTestNetwork",
+            LinkProperties::class.java,
+            Boolean::class.javaPrimitiveType,
+            IBinder::class.java,
+        )
+        method.invoke(manager, properties, true, lifetime)
+    }
+
+    private fun awaitTestNetwork(name: String, timeoutMs: Long): Network {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            connectivity.allNetworks.firstOrNull { network ->
+                connectivity.getLinkProperties(network)?.interfaceName == name
+            }?.let { return it }
+            Thread.sleep(POLL_MS)
+        }
+        error("TestNetwork $name did not become available")
+    }
+
+    private fun requestTestNetworkKeepAlive() {
+        val transport = runCatching {
+            NetworkCapabilities::class.java.getField("TRANSPORT_TEST").getInt(null)
+        }.getOrDefault(7)
+        val request = NetworkRequest.Builder()
+            .clearCapabilities()
+            .addTransportType(transport)
+            .build()
+        val callback = object : ConnectivityManager.NetworkCallback() {}
+        connectivity.requestNetwork(request, callback)
+        keepAlive = callback
+    }
+
+    private fun setPreferTestNetworks(prefer: Boolean) {
+        val manager = tetheringManager ?: error("TetheringManager unavailable")
+        val method = manager.javaClass.getMethod(
+            "setPreferTestNetworks",
+            Boolean::class.javaPrimitiveType,
+        )
+        method.invoke(manager, prefer)
+    }
+
+    private fun stopWifiTethering() {
+        val manager = tetheringManager ?: error("TetheringManager unavailable")
+        val method = manager.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
+        method.invoke(manager, WIFI_TETHERING)
+        if (!awaitWifiDown(DOWNSTREAM_STOP_TIMEOUT_MS)) {
+            error("could not confirm existing Wi-Fi downstream stopped")
+        }
+        downstreamMayBeUp = false
+    }
+
+    private fun startWifiTethering() {
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            ?: error("WifiManager unavailable")
+        val configClass = Class.forName("android.net.wifi.SoftApConfiguration")
+        val method = wifi.javaClass.getMethod("startTetheredHotspot", configClass)
+        val accepted = method.invoke(wifi, null) as? Boolean ?: false
+        check(accepted) { "WifiManager.startTetheredHotspot rejected the request" }
+    }
+
+    private fun stopDownstreamAndConfirm(): Boolean {
+        val manager = tetheringManager ?: return false
+        val accepted = runCatching {
+            manager.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
+                .invoke(manager, WIFI_TETHERING)
+            true
+        }.getOrDefault(false)
+        val down = awaitWifiDown(DOWNSTREAM_STOP_TIMEOUT_MS)
+        if (down) downstreamMayBeUp = false
+        return accepted && down
+    }
+
+    private fun awaitWifiDown(timeoutMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val output = runDumpsysTethering() ?: return false
+            val wifiDownstream = output.lineSequence().any { line ->
+                TETHERED_STATE.containsMatchIn(line) &&
+                    WIFI_IFACE.containsMatchIn(line)
+            }
+            if (!wifiDownstream) return true
+            Thread.sleep(POLL_MS)
+        }
+        return false
+    }
+
+    private fun awaitSoleUpstream(expected: String, timeoutMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val output = runDumpsysTethering() ?: return false
+            val observed = parseUpstreams(output)
+            if (observed.isNotEmpty() && observed == listOf(expected)) return true
+            Thread.sleep(POLL_MS)
+        }
+        return false
+    }
+
+    private fun parseUpstreams(output: String): List<String> =
+        output.lineSequence()
+            .map(String::trim)
+            .filter { line -> UPSTREAM_HINTS.any { line.startsWith(it, ignoreCase = true) } }
+            .flatMap { line -> UPSTREAM_IFACE.findAll(line).map { it.value } }
+            .distinct()
+            .toList()
+
+    private fun runDumpsysTethering(): String? = runCatching {
+        val process = ProcessBuilder("dumpsys", "tethering").start()
+        if (!process.waitFor(DUMPSYS_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            process.destroyForcibly()
+            return null
+        }
+        process.inputStream.bufferedReader().use { it.readText() }
+    }.getOrNull()
+
+    private fun startVpnWatchdog(handle: Long) {
+        stopVpnWatchdog()
+        watcher = Thread({
+            while (!Thread.currentThread().isInterrupted) {
+                try {
+                    Thread.sleep(VPN_POLL_MS)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
+                val current = activeVpn()?.networkHandle ?: 0L
+                if (current != handle) {
+                    Log.e(TAG, "VPN lost or replaced; stopping Wi-Fi downstream fail-closed")
+                    synchronized(this) {
+                        runCatching { datapath?.setNetwork(0L) }
+                        state = "ERROR"
+                        detail = "VPN lost or replaced; shutting down Hotspot"
+                        isRunning = false
+                        stopDownstreamAndConfirm()
+                        if (!downstreamMayBeUp) {
+                            releaseResources()
+                        } else {
+                            startCleanupRetry()
+                        }
+                    }
+                    return@Thread
+                }
+            }
+        }, "shizzi-vpn-watchdog").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun startCleanupRetry() {
+        if (watcher?.isAlive == true) return
+        watcher = Thread({
+            while (downstreamMayBeUp) {
+                try {
+                    Thread.sleep(CLEANUP_RETRY_MS)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
+                synchronized(this) {
+                    if (stopDownstreamAndConfirm()) {
+                        releaseResources()
+                        state = "ERROR"
+                        detail = "VPN path stopped; downstream cleanup completed"
+                    }
+                }
+            }
+        }, "shizzi-downstream-cleanup").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun stopVpnWatchdog() {
+        val thread = watcher
+        watcher = null
+        if (thread != null && thread !== Thread.currentThread()) {
+            thread.interrupt()
+        }
+    }
+
+    private fun releaseResources() {
+        runCatching { setPreferTestNetworks(false) }
+            .onFailure { Log.e(TAG, "Could not clear test-network preference", it) }
+        runCatching { datapath?.stop() }
+            .onFailure { Log.e(TAG, "Datapath stop failed", it) }
+        datapath = null
+
+        val network = testNetwork
+        if (network != null) {
+            runCatching {
+                val manager = testNetworkManager ?: error("TestNetworkManager unavailable")
+                val owner = testNetworkManagerClass ?: error("TestNetworkManager class unavailable")
+                owner.getMethod("teardownTestNetwork", Network::class.java).invoke(manager, network)
+            }.onFailure { Log.e(TAG, "TestNetwork teardown failed", it) }
+        }
+        testNetwork = null
+
+        keepAlive?.let { callback ->
+            runCatching { connectivity.unregisterNetworkCallback(callback) }
+                .onFailure { Log.e(TAG, "TestNetwork keep-alive unregister failed", it) }
+        }
+        keepAlive = null
+        runCatching { tunDescriptor?.close() }
+            .onFailure { Log.e(TAG, "TUN descriptor close failed", it) }
+        tunDescriptor = null
+        tunInterface = null
+        interfaceName = null
+        boundVpnHandle = 0L
+        downstreamMayBeUp = false
+        isRunning = false
+    }
+
+    private fun hasOwnedResources(): Boolean =
+        tunInterface != null || tunDescriptor != null || testNetwork != null || datapath != null
+
+    companion object {
+        private const val TAG = "ShizziVpnHotspot"
+        private const val TUN_ADDRESS = "192.0.2.2"
+        private const val TUN_PREFIX = 24
+        private const val TUN_MTU = 1500
+        private const val WIFI_TETHERING = 0
+        private const val TEST_NETWORK_TIMEOUT_MS = 10_000L
+        private const val UPSTREAM_TIMEOUT_MS = 8_000L
+        private const val DOWNSTREAM_STOP_TIMEOUT_MS = 8_000L
+        private const val DUMPSYS_TIMEOUT_MS = 3_000L
+        private const val POLL_MS = 250L
+        private const val VPN_POLL_MS = 1_000L
+        private const val CLEANUP_RETRY_MS = 1_000L
+        private val TETHERED_STATE = Regex("""^\\s*\\S+\\s+-\\s+TetheredState\\s+-""")
+        private val WIFI_IFACE = Regex("""\\b(wlan\\d+|ap\\d+|swlan\\d+)\\b""")
+        private val UPSTREAM_HINTS = listOf(
+            "current upstream interface(s):",
+            "current upstream:",
+            "selected upstream:",
+            "upstream network:",
+            "mCurrentUpstream",
+        )
+        private val UPSTREAM_IFACE =
+            Regex("""\\b(testtun\\d+|wlan\\d+|rmnet[a-z_]*\\d*|eth\\d+|ap\\d+|swlan\\d+)\\b""")
+
+        private fun invoke(target: Any, name: String): Any? =
+            target.javaClass.getMethod(name).invoke(target)
+
+        private fun invokeString(target: Any, name: String): String =
+            invoke(target, name) as? String ?: error("$name returned no interface name")
+    }
+}
