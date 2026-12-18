@@ -2,6 +2,7 @@ package dev.shizzi
 
 import android.content.ComponentName
 import android.content.Context
+import com.v2ray.ang.BuildConfig
 import android.content.ServiceConnection
 import android.os.IBinder
 import kotlinx.coroutines.CompletableDeferred
@@ -17,9 +18,9 @@ import rikka.shizuku.Shizuku
 class TetherClient(context: Context) {
     private val appContext = context.applicationContext
     private val bindMutex = Mutex()
-    private var remote: ITetherService? = null
-    private var pending: CompletableDeferred<ITetherService>? = null
-    private var deathRecipient: IBinder.DeathRecipient? = null
+    @Volatile private var remote: ITetherService? = null
+    @Volatile private var pending: CompletableDeferred<ITetherService>? = null
+    @Volatile private var deathRecipient: IBinder.DeathRecipient? = null
 
     @Volatile
     var onServiceLost: (() -> Unit)? = null
@@ -30,7 +31,7 @@ class TetherClient(context: Context) {
         .daemon(false)
         .tag(SERVICE_TAG)
         .processNameSuffix("hotspot")
-        .debuggable(false)
+        .debuggable(BuildConfig.DEBUG)
         .version(TetherService.CONTRACT_VERSION)
 
     private val connection = object : ServiceConnection {
@@ -40,6 +41,7 @@ class TetherClient(context: Context) {
                 pending?.completeExceptionally(IllegalStateException("Shizuku returned a null binder"))
                 return
             }
+            observeDeath(service)
             remote = service
             pending?.complete(service)
         }
@@ -105,19 +107,20 @@ class TetherClient(context: Context) {
             val bound = try {
                 withTimeout(BIND_TIMEOUT_MS) { deferred.await() }
             } catch (timeout: TimeoutCancellationException) {
+                runCatching { Shizuku.unbindUserService(args, connection, true) }
                 throw IllegalStateException(
                     "Shizuku UserService did not connect within ${BIND_TIMEOUT_MS}ms",
                     timeout,
                 )
             }
             verifyContract(bound.contractVersion)
-            observeDeath(bound)
             bound
         } finally {
             pending = null
         }
     }
 
+    @Synchronized
     private fun observeDeath(service: ITetherService) {
         val binder = service.asBinder()
         val recipient = IBinder.DeathRecipient {
@@ -138,6 +141,7 @@ class TetherClient(context: Context) {
         }
     }
 
+    @Synchronized
     private fun clearRemote() {
         deathRecipient?.let { recipient ->
             runCatching { remote?.asBinder()?.unlinkToDeath(recipient, 0) }
