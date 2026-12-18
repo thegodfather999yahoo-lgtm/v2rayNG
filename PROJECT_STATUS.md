@@ -484,3 +484,12 @@ For every continuation:
 - Integrated the registry into `TetherClient`: callback publication and post-await validation check the active token; timeout and unbind invalidate the exact token before unbinding its ServiceConnection.
 - Commits: registry `3b5a5f40f9d8125c2ea56ccd8c0ab9f9b1774a3f`; tests `4b9bc5bab56bb6aba55d5ec77529ab2348d02547`; client integration `4f5a33f990efc2b27f6485ad42d61413d096494a`.
 - **Verification pending:** the workflow triggered on the test-file commit (`50376498534`) was cancelled by subsequent pushes; the previous build (`50375753091`) was still in progress at last observation and does not include this integration. No passing JVM/Gradle result for this exact HEAD is available yet. Physical Shizuku lifecycle validation remains Not run.
+
+
+## Tethering state parser correction (2026-12-18)
+
+- Found a fail-closed but blocking defect in the protected engine's tethering output checks: Kotlin raw-string regexes had doubled backslashes, so whitespace/word-boundary patterns would be interpreted literally and could not reliably recognize Wi-Fi downstream or upstream interfaces.
+- Moved parsing into pure `HotspotServicePolicy` functions and corrected the raw regex patterns. The engine now delegates downstream-state and upstream-interface parsing to these functions.
+- Added JVM regression tests for Wi-Fi `TetheredState` detection, inactive state rejection, TestNetwork upstream extraction, and physical `rmnet` upstream extraction.
+- Commits: policy/parser `790703605b2e4cc1379ef70f102a82b2936ead13`, regex correction `90b561acdb61bcfd3b37ae21682794ef87921edd`, engine integration `a3244d40578439fec1835860eaad62559c95f31c`, tests `254574662732c47783e0572759b6fa2d0cd958c9`, final raw-regex correction `9d70cc400fdcdb09956a7b65677cdb11f4cdc17c`.
+- CI run `50376636470` was pending on test commit `2545746...` at last check; it does not include the later raw-regex correction commit. No successful test/build result for current HEAD is available yet. Physical MIUI verification remains Not run.
