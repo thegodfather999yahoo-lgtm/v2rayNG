@@ -363,3 +363,10 @@ CI runs triggered: Go datapath run `50365348415` and Android packaging run `5036
 ### Regression test compile correction
 
 Go run `50365348457` exposed a compile error in the test double: `syscall.RawConn.Control` takes `func(uintptr)`, not `func(uintptr) error`. Corrected in `7bea9a77173e2af1b4c3319d78cf933649ff85d8`. The corrected regression test remains unverified until a Go CI run on that commit passes. The earlier successful run predates this test.
+
+
+### Go guard regression tests now pass
+
+Go workflow run `50365451132` completed successfully on `7bea9a77173e2af1b4c3319d78cf933649ff85d8`: `go test ./... -count=1` and `go vet ./...` both passed, including the new unbound-network and reset-to-unbound tests. The Android AAR and APK workflows on that same commit were still running at the last check.
+
+The earlier Android lint failure was traced to the missing Pashto translation for `routing_settings_enable_rule`; added `قاعده فعاله کړئ` to `values-ps/strings.xml` in commit `00b4e25d5e15d79fb050834555e3fe451ac59572`. Re-run Android lint/assembly and artifact inspection on this resource-fix commit before treating packaging as green. This translation change does not add Hotspot runtime behavior.
