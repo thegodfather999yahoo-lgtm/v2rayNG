@@ -362,7 +362,16 @@ object SettingsManager {
      */
     fun getVpnDnsServers(): List<String> {
         val vpnDns = MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_DNS) ?: AppConfig.DNS_VPN
-        return parseDnsServers(vpnDns) { Utils.isPureIpAddress(it) }
+        return parseVpnDnsServers(vpnDns)
+    }
+
+    /**
+     * Keep VPN DNS usable when a saved value is blank or malformed.
+     * Unlike remote/domestic DNS, the VPN interface cannot use DoH URLs.
+     */
+    internal fun parseVpnDnsServers(raw: String): List<String> {
+        return parseDnsServers(raw) { Utils.isPureIpAddress(it) }
+            .ifEmpty { listOf(AppConfig.DNS_VPN) }
     }
 
     /**
