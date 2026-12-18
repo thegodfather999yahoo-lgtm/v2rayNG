@@ -453,14 +453,17 @@ internal class VpnHotspotEngine(private val context: Context) {
     }
 
     private fun isPlatformSupported(): Boolean = runCatching {
+        val testClass = testNetworkManagerClass ?: return@runCatching false
+        val tethering = tetheringManager ?: return@runCatching false
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            ?: return@runCatching false
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             testNetworkManager != null &&
-            testNetworkManagerClass?.methods?.any { it.name == "createTunInterface" } == true &&
-            testNetworkManagerClass.methods.any { it.name == "setupTestNetwork" } &&
-            tetheringManager?.javaClass?.methods?.any { it.name == "setPreferTestNetworks" } == true &&
-            tetheringManager.javaClass.methods.any { it.name == "stopTethering" } &&
-            (context.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
-                ?.javaClass?.methods?.any { it.name == "startTetheredHotspot" } == true
+            testClass.methods.any { it.name == "createTunInterface" } &&
+            testClass.methods.any { it.name == "setupTestNetwork" } &&
+            tethering.javaClass.methods.any { it.name == "setPreferTestNetworks" } &&
+            tethering.javaClass.methods.any { it.name == "stopTethering" } &&
+            wifi.javaClass.methods.any { it.name == "startTetheredHotspot" }
     }.getOrDefault(false)
 
     private fun hasOwnedResources(): Boolean =
