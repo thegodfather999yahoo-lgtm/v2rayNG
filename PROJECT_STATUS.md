@@ -5,8 +5,8 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `86c1a98806e34b2b61727329f6ba7d8947ed4a08`
-- Status: **Debug APKs built and archive-inspected for arm64-v8a and armeabi-v7a; not release-ready and not device-tested.**
+- Current recorded branch HEAD before this log update: `aab027f670d3dca281538ce7e5d63b4dd1826cf7`
+- Status: **Reliability audit is in progress. Historical APK artifacts exist, but no successful Android build has yet verified the current audit HEAD; no physical-device validation has been run.**
 - Last updated: 2026-12-18
 - Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The Android gomobile AAR workflow completed successfully in run `50349713911`; the arm64+arm AAR artifact `shizzi-datapath-android-aar` (7,966,496 bytes) was uploaded. Added a second CI workflow to build the complete Play Store debug app with the AAR and inspect packaged native libraries; run `50350251453` failed at `checkPlaystoreDebugDuplicateClasses`: both AARs contain duplicate gomobile runtime classes (`go.Seq`, `go.Universe`, etc.). Updated the app-build workflow in commit `b6870f5201ed32a960b875bb5d2ee36be2ae6b3a` to bind Xray and Shizzi together in a single AAR using a Go workspace; validation run `50351591000` is in progress; checkout, SDK setup, and NDK installation passed, and HEV native compilation is running. The AAR is not yet integrated into the app's normal local Gradle build or Kotlin service.
 
@@ -541,3 +541,30 @@ This is one consolidated audit task covering battery use, VPN/tether continuity,
 - Changed unregister to mark the monitor inactive and cancel pending handover work under the monitor lock, then call ConnectivityManager.unregisterNetworkCallback outside the lock. Queued callbacks observe the inactive state and no-op; this avoids lock inversion between framework callback dispatch and unregister.
 - Code commit: 44064c1f4250556b43727934c618b32f6ebb1d2c.
 - Current code HEAD: 44064c1f4250556b43727934c618b32f6ebb1d2c. Exact-HEAD Android packaging workflow 50379838958 is pending; previous run 50379495562 targets the prior code commit and must not be used to claim this final change passed.
+
+
+## Reliability audit continuation — 2026-12-18 (single consolidated task)
+
+The user explicitly requested one comprehensive audit task, not a split task list. Keep all remaining inspection, fixes, and verification under this single audit heading.
+
+### Additional source-level fixes
+
+- CoreServiceManager now owns a dedicated networkMonitorScope, separate from connectionTestScope. Delay/ping checks cancel children of the latter; they must not cancel the network handover observer. The monitor scope is canceled during core stop after unregistering the monitor. Commit: aa7782864715458d89b7c6844214451f6faaea02.
+- NetworkMonitor.register() now returns an explicit success result. If Android rejects the network callback registration, CoreServiceManager clears the failed monitor reference so a later start can retry instead of retaining a permanently inactive monitor. Commits: 38c883f9d2d9dcc65ace013f9e76f36322f5e3ba, babb9b1a8d359734f08deeb433e5ceab45fba06e.
+- VpnHotspotEngine.releaseResources() now preserves references to datapath, TestNetwork, keep-alive callback, TUN descriptor, and the test-network preference whenever cleanup fails. A retry worker keeps trying until downstream is down and all owned resources/preferences are released; it no longer discards ownership handles after a failed teardown. Commit: 06e6a3ce58dc403a0837ce6e5bf26525330c4e52.
+- Added a pure cleanup-retry policy and JVM coverage for the states where downstream is still up, protected resources remain, or cleanup has completed. Commits: 51f34868a6dfb8c55ff365ba56248841465d13e3, db257df7e3475f0e30ed5e16a2b27f7620c8a307, aab027f670d3dca281538ce7e5d63b4dd1826cf7.
+- Removed the unintegrated GingerDnsAuto.kt provider-catalog placeholder. This was not the app's active DNS engine; normal remote/domestic/VPN DNS parsing and settings remain in SettingsManager and CoreConfigManager. Commit: f80d0cc751933cc59c4e55cdbc01d5cd39b0ff24.
+
+### DNS, battery, and UI review notes
+
+- Existing DNS parsing trims comma-separated values, drops invalid entries, and falls back to the configured default when a saved VPN DNS value is blank or invalid. Parallel DNS is enabled only when the user opted in and battery/thermal saving are inactive.
+- Automatic subscription refresh is deferred at or below 30% battery; manually requested refresh is not blocked by that policy.
+- Existing app UI changes reviewed in this pass: Theme.kt, MainScreen.kt, and MainBottomBar.kt. Static review did not establish runtime smoothness, accessibility, or screen-size behavior. No Hotspot-specific screen was added because the user previously asked to skip that UI task.
+- No DNS provider feature or existing server/profile setting was intentionally removed in this pass.
+
+### Verification and remaining scope
+
+- Go datapath tests and go vet passed in run 50379074700 on commit d4f77eca2f2e6b60d7f41a2dcf972a7f05a03fd1; the gomobile AAR workflow also passed in run 50379074735 on that commit. These runs predate the latest Kotlin audit changes.
+- Latest Android app workflow run 50380443735 targets audit code commit aab027f670d3dca281538ce7e5d63b4dd1826cf7 and is pending. Do not mark the audit build-verified until Gradle unit tests, Kotlin compilation, lint, APK assembly, and ABI/native-library inspection pass on the current HEAD.
+- Not run: physical POCO X4 GT/MIUI checks for battery drain, DNS resolution over the VPN, network handover under real Wi-Fi/mobile transitions, Shizuku binder reconnect, TestNetwork/tethering APIs, client hotspot traffic, VPN-loss teardown, and UI interaction/animation smoothness. These require a physical Android device.
+- This is a continuing whole-project reliability audit. The source-level review and fixes recorded above are not proof that every repository file or every runtime path has been inspected or verified.
