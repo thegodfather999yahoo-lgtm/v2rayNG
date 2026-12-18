@@ -596,3 +596,10 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - The unique actionable Lint failure was `NewApi` at `VpnHotspotEngine.kt:83`: the API 29+ `setupTestNetwork` call was behind a custom capability predicate that Lint could not infer. The helper already has `@RequiresApi(Q)`, but that annotation alone did not satisfy the call-site analysis.
 - Fixed this by adding an explicit `Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q` check immediately before the call. Commit: `4e6539dbbe5f402fb5e556fcdf3a063efe39559a`.
 - A new CI run for this commit is required to verify the fix. No successful ARM64 APK artifact is claimed yet; device-level Hotspot routing and UI checks remain unverified.
+
+
+## CI retry follow-up — 2026-12-18
+
+- ARM64 workflow run `50384886425` confirmed that the combined AAR, Kotlin compilation, unit tests, and `assemblePlaystoreDebug` completed. Lint still failed on the `setupTestNetwork` API-29 helper call because a Kotlin `check(Build.VERSION.SDK_INT >= Q)` assertion was not recognized as a version guard. APK verification and artifact upload were skipped; no APK artifact exists.
+- Replaced the assertion with an explicit early-exit `if (Build.VERSION.SDK_INT < Q) error(...)` immediately before the call. Commit: `eeafa9031e02cea1fcf9ab7adca1743fd456506e`.
+- A fresh CI run must pass Lint and native APK verification before this build can be called successful. Device-level routing, Shizuku permissions, and UI checks remain unrun.
