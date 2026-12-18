@@ -59,8 +59,8 @@ internal class VpnHotspotEngine(private val context: Context) {
         state = "STARTING"
         detail = "checking active VPN"
         try {
-            check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                "TestNetwork TUN requires Android 10 or newer"
+            check(isPlatformSupported()) {
+                "This Android build lacks the required TestNetwork/tethering APIs (Android 12+ required)"
             }
             val vpn = activeVpn()
                 ?: error("VPN_REQUIRED: connect the phone VPN before enabling Hotspot")
@@ -154,7 +154,7 @@ internal class VpnHotspotEngine(private val context: Context) {
     fun status(): String = org.json.JSONObject().apply {
         put("state", state)
         put("detail", detail)
-        put("engineReady", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        put("engineReady", isPlatformSupported())
         put("vpnBound", boundVpnHandle != 0L && isRunning)
         put("interface", interfaceName ?: org.json.JSONObject.NULL)
     }.toString()
@@ -183,6 +183,8 @@ internal class VpnHotspotEngine(private val context: Context) {
         HotspotServicePolicy.parseIpv4Literal(value)
 
     private fun createTun(owner: Class<*>, manager: Any): Any {
+        // TestNetworkManager is @TestApi and its TUN creator is hidden from the SDK;
+        // reflection is required on Android 10+ until Android exposes a stable public API.
         val address = LinkAddress::class.java
             .getDeclaredConstructor(InetAddress::class.java, Int::class.javaPrimitiveType)
             .apply { isAccessible = true }
@@ -249,9 +251,13 @@ internal class VpnHotspotEngine(private val context: Context) {
 
     private fun testTransportType(): Int = runCatching {
         NetworkCapabilities::class.java.getField("TRANSPORT_TEST").getInt(null)
-    }.getOrDefault(7)
+    }.getOrDefault(7) // AOSP API 29+ value; remove fallback when the constant becomes public.
 
     private fun setPreferTestNetworks(prefer: Boolean) {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            "TetheringManager test-network preference requires Android 12 or newer"
+        }
+        // @TestApi on Android 12+; required to prevent the tethering stack choosing the physical underlay.
         val manager = tetheringManager ?: error("TetheringManager unavailable")
         val method = manager.javaClass.getMethod(
             "setPreferTestNetworks",
@@ -261,6 +267,9 @@ internal class VpnHotspotEngine(private val context: Context) {
     }
 
     private fun stopWifiTethering() {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            "TetheringManager.stopTethering requires Android 11 or newer"
+        }
         val manager = tetheringManager ?: error("TetheringManager unavailable")
         val method = manager.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
         method.invoke(manager, WIFI_TETHERING)
@@ -277,12 +286,14 @@ internal class VpnHotspotEngine(private val context: Context) {
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             ?: error("WifiManager unavailable")
         val configClass = Class.forName("android.net.wifi.SoftApConfiguration")
+        // @SystemApi on Android 11+; this is the shell-authorized Wi-Fi-only start path.
         val method = wifi.javaClass.getMethod("startTetheredHotspot", configClass)
         val accepted = method.invoke(wifi, null) as? Boolean ?: false
         check(accepted) { "WifiManager.startTetheredHotspot rejected the request" }
     }
 
     private fun stopDownstreamAndConfirm(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
         val manager = tetheringManager ?: return false
         runCatching {
             manager.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
@@ -440,6 +451,17 @@ internal class VpnHotspotEngine(private val context: Context) {
         downstreamMayBeUp = false
         isRunning = false
     }
+
+    private fun isPlatformSupported(): Boolean = runCatching {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            testNetworkManager != null &&
+            testNetworkManagerClass?.methods?.any { it.name == "createTunInterface" } == true &&
+            testNetworkManagerClass.methods.any { it.name == "setupTestNetwork" } &&
+            tetheringManager?.javaClass?.methods?.any { it.name == "setPreferTestNetworks" } == true &&
+            tetheringManager.javaClass.methods.any { it.name == "stopTethering" } &&
+            (context.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
+                ?.javaClass?.methods?.any { it.name == "startTetheredHotspot" } == true
+    }.getOrDefault(false)
 
     private fun hasOwnedResources(): Boolean =
         tunInterface != null || tunDescriptor != null || testNetwork != null || datapath != null
