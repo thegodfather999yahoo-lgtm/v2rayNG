@@ -245,3 +245,16 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Latest observed state: `in_progress`; setup, checkout, Android SDK, and NDK installation succeeded. HEV native-library compilation is `in_progress`. AAR, APK assembly, ZIP inspection, and artifact upload are pending. No APK artifact exists yet.
 - The previous run `50357188268` remained stale/inaccessible at APK assembly and its job-log download returned BlobNotFound; it is not counted as a successful APK build.
 - Current six-phase tracker: phase 1 combined AAR build passed on the prior run; phase 2 is being retried on this fresh run; phases 3-6 remain unimplemented/unverified.
+
+
+## Phase 2 — APK packaging and archive inspection COMPLETE (2026-12-18)
+
+- Successful GitHub Actions run: `50357188268` (head `983f962a98b1c45e784c0e54ddefa5f7f5149d60`). Every step passed: HEV native build, combined Xray + Shizzi gomobile AAR, Gradle Play Store debug APK assembly, native-library verification, and artifact upload.
+- Artifact: `hotspot-playstore-debug-apks`, ID `17253889815`, 87,725,496 bytes, SHA-256 `452c5b87c4dbfe738aaba1a2369a28afbfbbce30b746ce0ed8929e50e654d05d`. Expires 2027-01-01. Run URL: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50357188268
+- Downloaded and extracted the artifact, then inspected both APK ZIP archives directly:
+  - `v2rayNG_2.4.5_arm64-v8a.apk` — 44,514,957 bytes; SHA-256 `5abcfcb8c7999733ccef21ebe0620cadc823a25f89c2545f2ded579539d3cf38`.
+  - `v2rayNG_2.4.5_armeabi-v7a.apk` — 45,237,119 bytes; SHA-256 `f42556c754525884a18aab2afffd0ef6a733533121a2653977caccd60d5d72a9`.
+- Both APKs contain exactly their respective ABI native-library directory and include `libgojni.so`, `libhev-socks5-tunnel.so`, and `libhevsockstun.so`, plus the other app JNI libraries. Each contains 21 DEX files; DEX inspection confirms Shizuku AIDL / `dev.shizzi` symbols are packaged.
+- Parsed each binary Android manifest: package `com.v2ray.ang.eco`, version `2.4.5`, minSdk `24`, targetSdk `37`. Both archives are structurally readable and include the expected classes and native libraries.
+- Phase 2 is complete for **debug APK packaging and artifact inspection**. This does not certify physical-device installation, app runtime, Shizuku helper operation, Hotspot UI, or VPN tether routing; those remain in phases 3-6. No physical POCO X4 GT test was performed.
+- Follow-up CI hardening commits: HEV ABI override `81c26f3ec9c91544e16107bd3a3620dab85e80fd`; stricter AAR/APK ABI and minSdk verification `12efaa4cce8e37c26991415a70df9cd9a2da5cdb`. These trigger additional validation runs; the successful artifact above remains the inspected build.
