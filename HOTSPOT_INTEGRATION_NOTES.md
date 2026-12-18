@@ -162,3 +162,13 @@ This document records source inspection only. It is not evidence that the Hotspo
 - New validation run: [50354300707](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50354300707).
 - Latest observed state: checkout and Android SDK setup succeeded; NDK installation succeeded; HEV native-library build was running. The Go 1.27 / gomobile bind step with the narrowly scoped `-checklinkname=0` compatibility flag had not started at the latest poll. No APK artifact exists for this run yet.
 - Important: this is a build-only validation workflow. Even if it succeeds, it proves native packaging and APK assembly only, not the Shizuku service, Hotspot UI, VPN routing, leak prevention, or physical-device behavior.
+
+
+## Combined AAR success / Gradle still running (2026-12-18)
+
+- Rechecked Actions run [50354300707](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50354300707), head `d9498b55b3c633d735f1c2b245abf95484bae3f2`.
+- Confirmed successful completion of `Build a single combined Xray + Shizzi AAR`; the Go 1.27 `-checklinkname=0` workaround allowed gomobile binding to pass.
+- HEV native-library build, Java setup, Go setup, and pinned gomobile installation also completed successfully.
+- `Assemble ARM Android debug APKs` remains `in_progress`; `Verify native libraries in APKs` and `Upload debug APKs` remain pending. No artifact is listed yet.
+- This is still packaging validation only. It does not prove Shizuku service, Hotspot UI, tether-to-VPN routing, IPv4-only Kotlin session, fail-closed behavior, or physical-device compatibility.
+- Do not announce an installable APK until APK assembly, native-library verification, and artifact upload all succeed.
