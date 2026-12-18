@@ -1,18 +1,11 @@
 package dev.shizzi;
 
-import android.os.ParcelFileDescriptor;
-
 interface ITetherService {
     String start(boolean logging, String vpnMode, String wiredTethering, boolean isWifiHotspotOn, String dnsServers) = 0;
     void setLogging(boolean enabled) = 1;
     String stop() = 2;
     String releaseOrphanedDownstream(in String[] types) = 3;
     String getStatus() = 4;
-    String runProbes(boolean attemptTethering, int availabilityTimeoutMs) = 5;
-    void clearLog() = 6;
-    String checkCompatibility() = 7;
-    String installTetheringApex(in ParcelFileDescriptor apex) = 8;
-    String rebootDevice() = 9;
-    int getContractVersion() = 10;
+    int getContractVersion() = 5;
     void destroy() = 16777114;
 }
