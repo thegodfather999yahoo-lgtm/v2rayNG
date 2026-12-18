@@ -456,3 +456,8 @@ Validation:
 - Shizzi datapath AAR built successfully in workflow 50379074735.
 - Exact audit HEAD 6eaf1dec58f84718ad2d681c2c5d6be02a63a1ac is under Android app packaging workflow 50379495562; do not treat it as verified until unit tests, Kotlin compile, lint, APK assembly, and ABI/native-library checks all pass.
 - Physical POCO X4 GT/MIUI validation is still Not run. Hidden API access, TestNetwork permissions, tethering start/stop, client traffic, VPN-loss teardown, and measured battery behavior require the actual device.
+
+
+### NetworkMonitor unregister lock ordering (2026-12-18)
+
+Unregister now marks the monitor inactive and cancels pending handover work while holding the monitor lock, then calls ConnectivityManager.unregisterNetworkCallback after releasing that lock. Queued framework callbacks observe the inactive state and no-op. This avoids callback/unregister lock inversion. Commit: 44064c1f4250556b43727934c618b32f6ebb1d2c. Exact-HEAD Android validation is pending in workflow 50379838958; physical-device handover/stop races remain Not run.
