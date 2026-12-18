@@ -431,3 +431,28 @@ A source review found that raw Kotlin regex strings in the engine used doubled b
 A follow-up review found that `onServiceDisconnected` previously cleared the remote proxy but kept the old bind-attempt token active. A delayed reconnect callback could therefore publish a proxy from an attempt whose deferred had already failed. The callback now invalidates that exact attempt and unbinds its connection, requiring a fresh bind on the next operation. Added a registry regression test for invalidated-disconnected versus replacement attempts. Commits: `944f794d65705c84dac29ddd95cd0fe7fd50b211` and `018f8c7d4eabf2cef7892eeab01448e468bca935`.
 
 Not verified yet: JVM test suite and Kotlin compile on exact HEAD `018f8c7d4eabf2cef7892eeab01448e468bca935`, plus physical Shizuku disconnect/rebind testing on POCO X4 GT/MIUI. Packaging run `50377051642` targets the earlier regex-only commit `2a91b6a6800bdb85aa0d1a3bcac7648ce50cbb9c` and cannot validate this later lifecycle change.
+
+
+## Consolidated reliability audit — one task (2026-12-18)
+
+The audit is intentionally tracked as one task across the app, native datapath, DNS, lifecycle, battery behavior, and modified Compose surfaces.
+
+Confirmed code changes:
+- Network handover uses the CoreServiceManager-owned connectionTestScope; stale onLost events from an old network cannot clear the current upstream, and pending handover work is canceled/guarded on unregister.
+- Shizuku disconnect invalidates its active attempt and rejects late callbacks; Binder death registration now produces a Boolean result.
+- Tethering state parsing uses corrected raw regex escapes.
+- ICMP ping sockets fail closed when no VPN network handle is bound; no unbound ping may use the physical default network.
+- Invalid VPN DNS preferences fall back to the known IPv4 resolver 1.1.1.1.
+- Targeted HiddenApiBypass exemptions are initialized in the Shizuku helper before hidden framework reflection.
+- Removed the unused DNS provider-catalog implementation and its tests; the remaining GINGER_DNS_AUTO.md is only a future design specification, not an active auto-DNS feature.
+
+Power/UI review:
+- The branch has removed periodic notification traffic-stat polling.
+- Low-battery automatic subscription refresh and parallel-DNS throttling are present.
+- Reviewed changed theme/group-tab/connection-bar Compose code; no confirmed UI regression in static review. No Hotspot-specific UI screen exists yet because the previous UI task was skipped.
+
+Validation:
+- go test ./... -count=1 and go vet ./... passed in workflow 50379074700.
+- Shizzi datapath AAR built successfully in workflow 50379074735.
+- Exact audit HEAD 6eaf1dec58f84718ad2d681c2c5d6be02a63a1ac is under Android app packaging workflow 50379495562; do not treat it as verified until unit tests, Kotlin compile, lint, APK assembly, and ABI/native-library checks all pass.
+- Physical POCO X4 GT/MIUI validation is still Not run. Hidden API access, TestNetwork permissions, tethering start/stop, client traffic, VPN-loss teardown, and measured battery behavior require the actual device.
