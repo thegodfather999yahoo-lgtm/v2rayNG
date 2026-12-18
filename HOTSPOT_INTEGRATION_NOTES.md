@@ -390,3 +390,8 @@ Pure JVM tests now cover VPN-required start mode, Wi-Fi-only mode, IPv4-only DNS
 ## Shizuku authorization guard follow-up (2026-12-18)
 
 The app-side Shizuku gate now refuses to report an authorized helper when the binder is live and permission appears granted but UID lookup fails. An unknown negative UID is classified as `PermissionRequired`, not `Ready`. Regression coverage was added. Commits: `8c0138baa43341aafaae45b62bd44bf5b220ea09` and `394705b5799877d09e6a66237f59f2d99b0626f3`. Play Store debug CI run `50371315489` on branch HEAD `394705b5799877d09e6a66237f59f2d99b0626f3` was in progress at the time of this note. Device-level Shizuku lifecycle tests remain outstanding.
+
+
+## Android compile correction — 2026-12-18
+
+The first protected-engine packaging attempt (run `50371315489`) stopped at Kotlin compilation because `LinkProperties.addDnsServer` is hidden from the public compile SDK. The call was changed to a reflective lookup on `LinkProperties`, preserving IPv4 DNS configuration without adding a compile-time hidden-API reference (commit `9b7a48406875789a2ea4800e4fc210b961f7f8af`). This does not establish that the method is accessible on every OEM runtime; the subsequent Android build and POCO/MIUI device check are still required.
