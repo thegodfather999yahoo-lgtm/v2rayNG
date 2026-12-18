@@ -68,14 +68,13 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Build a single combined Xray + Shizzi AAR
-        working-directory: V2rayNG
         run: |
-          mkdir -p app/libs
-          go work init ./AndroidLibXrayLite ./datapath
+          mkdir -p V2rayNG/app/libs
+          go work init ./AndroidLibXrayLite ./V2rayNG/datapath
           go work edit -go=1.27.0
           gomobile init
-          gomobile bind -target=android/arm64,android/arm -androidapi 30 -o app/libs/libv2ray-hotspot.aar ./AndroidLibXrayLite ./datapath
-          test -s app/libs/libv2ray-hotspot.aar
+          gomobile bind -target=android/arm64,android/arm -androidapi 30 -o V2rayNG/app/libs/libv2ray-hotspot.aar ./AndroidLibXrayLite ./V2rayNG/datapath
+          test -s V2rayNG/app/libs/libv2ray-hotspot.aar
 
       - name: Assemble ARM Android debug APKs
         working-directory: V2rayNG
