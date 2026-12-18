@@ -246,3 +246,12 @@ For every continuation:
 - No Hotspot service/UI/tether routing behavior is implemented or verified by this build fix.
 
 - Follow-up validation run [50356033798](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50356033798) was triggered by workflow fix commit `8451fccf2bc12c0078a53c238f55fc2a01a50923`; latest check: run is `in_progress`, no artifacts yet.
+
+
+## Gomobile linker flag scope correction (2026-12-18)
+
+- Run [50356033798](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50356033798) completed with failure at the combined Xray + Shizzi AAR bind step. Exact linker error remained: `link: github.com/wlynxg/anet: invalid reference to net.zoneCache`.
+- Root cause in the workflow was a shell assignment that did not export `GOFLAGS` to the subsequent `gomobile bind` process. The comment was also attached to the assignment line, obscuring the intended Android API explanation.
+- Corrected the step to explicitly `export GOFLAGS="-ldflags=-checklinkname=0"` before invoking gomobile, and separated the comments. This applies the compatibility flag to gomobile's child Go build processes; it does not modify or remove Xray.
+- Fix commit: `983f962a98b1c45e784c0e54ddefa5f7f5149d60`. Push-triggered validation should be checked for a new run. No AAR, APK, or artifact was produced by failed run 50356033798.
+- Validation still required: confirm the combined AAR step passes, then Gradle assembly, native-library ZIP verification, and artifact upload. The build remains packaging-only; Shizuku service, Hotspot UI, tether-to-VPN routing, leak prevention, and device tests remain incomplete.
