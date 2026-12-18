@@ -6,11 +6,24 @@
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
 - Current recorded branch HEAD before this log update: `86c1a98806e34b2b61727329f6ba7d8947ed4a08`
-- Status: **In progress — not release-ready; no verified APK yet.**
+- Status: **Debug APKs built and archive-inspected for arm64-v8a and armeabi-v7a; not release-ready and not device-tested.**
 - Last updated: 2026-12-18
 - Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The Android gomobile AAR workflow completed successfully in run `50349713911`; the arm64+arm AAR artifact `shizzi-datapath-android-aar` (7,966,496 bytes) was uploaded. Added a second CI workflow to build the complete Play Store debug app with the AAR and inspect packaged native libraries; run `50350251453` failed at `checkPlaystoreDebugDuplicateClasses`: both AARs contain duplicate gomobile runtime classes (`go.Seq`, `go.Universe`, etc.). Updated the app-build workflow in commit `b6870f5201ed32a960b875bb5d2ee36be2ae6b3a` to bind Xray and Shizzi together in a single AAR using a Go workspace; validation run `50351591000` is in progress; checkout, SDK setup, and NDK installation passed, and HEV native compilation is running. The AAR is not yet integrated into the app's normal local Gradle build or Kotlin service.
 
 ---
+
+
+
+## Six-task progress summary
+
+| # | Task | Status |
+|---|---|---|
+| 1 | Build combined Xray + Shizzi native AAR | Complete in successful CI run |
+| 2 | Assemble, inspect, and publish ARM debug APKs | Complete; both APK archives independently inspected |
+| 3 | Implement Shizuku UserService/AIDL binding and lifecycle | Pending |
+| 4 | Implement in-app Hotspot interface | Pending |
+| 5 | Route hotspot client traffic through active VPN with leak protection | Pending |
+| 6 | Device installation and runtime tests on POCO X4 GT/MIUI | Pending |
 
 ## 1. Product definition
 
