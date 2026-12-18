@@ -316,11 +316,7 @@ internal class VpnHotspotEngine(private val context: Context) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             val output = runDumpsysTethering()?.takeIf(String::isNotBlank) ?: return false
-            val wifiDownstream = output.lineSequence().any { line ->
-                TETHERED_STATE.containsMatchIn(line) &&
-                    WIFI_IFACE.containsMatchIn(line)
-            }
-            if (!wifiDownstream) return true
+            if (!HotspotServicePolicy.hasWifiDownstream(output)) return true
             Thread.sleep(POLL_MS)
         }
         return false
@@ -330,20 +326,12 @@ internal class VpnHotspotEngine(private val context: Context) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             val output = runDumpsysTethering() ?: return false
-            val observed = parseUpstreams(output)
+            val observed = HotspotServicePolicy.parseUpstreams(output)
             if (HotspotServicePolicy.isSoleUpstream(expected, observed)) return true
             Thread.sleep(POLL_MS)
         }
         return false
     }
-
-    private fun parseUpstreams(output: String): List<String> =
-        output.lineSequence()
-            .map(String::trim)
-            .filter { line -> UPSTREAM_HINTS.any { line.startsWith(it, ignoreCase = true) } }
-            .flatMap { line -> UPSTREAM_IFACE.findAll(line).map { it.value } }
-            .distinct()
-            .toList()
 
     private fun runDumpsysTethering(): String? = runCatching {
         val process = ProcessBuilder("dumpsys", "tethering").redirectErrorStream(true).start()
@@ -490,18 +478,6 @@ internal class VpnHotspotEngine(private val context: Context) {
         private const val POLL_MS = 250L
         private const val VPN_POLL_MS = 1_000L
         private const val CLEANUP_RETRY_MS = 1_000L
-        private val TETHERED_STATE = Regex("""^\\s*\\S+\\s+-\\s+TetheredState\\s+-""")
-        private val WIFI_IFACE = Regex("""\\b(wlan\\d+|ap\\d+|swlan\\d+)\\b""")
-        private val UPSTREAM_HINTS = listOf(
-            "current upstream interface(s):",
-            "current upstream:",
-            "selected upstream:",
-            "upstream network:",
-            "mCurrentUpstream",
-        )
-        private val UPSTREAM_IFACE =
-            Regex("""\\b(testtun\\d+|wlan\\d+|rmnet[a-z_]*\\d*|eth\\d+|ap\\d+|swlan\\d+)\\b""")
-
         private fun invoke(target: Any, name: String): Any? =
             target.javaClass.getMethod(name).invoke(target)
 
