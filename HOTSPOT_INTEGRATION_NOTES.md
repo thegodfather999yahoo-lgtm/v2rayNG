@@ -370,3 +370,18 @@ Go run `50365348457` exposed a compile error in the test double: `syscall.RawCon
 Go workflow run `50365451132` completed successfully on `7bea9a77173e2af1b4c3319d78cf933649ff85d8`: `go test ./... -count=1` and `go vet ./...` both passed, including the new unbound-network and reset-to-unbound tests. The Android AAR and APK workflows on that same commit were still running at the last check.
 
 The earlier Android lint failure was traced to the missing Pashto translation for `routing_settings_enable_rule`; added `قاعده فعاله کړئ` to `values-ps/strings.xml` in commit `00b4e25d5e15d79fb050834555e3fe451ac59572`. Re-run Android lint/assembly and artifact inspection on this resource-fix commit before treating packaging as green. This translation change does not add Hotspot runtime behavior.
+
+
+## Protected Wi-Fi VPN routing engine — implementation update (2026-12-18)
+
+The formerly fail-closed-only `TetherService` now delegates to `VpnHotspotEngine`. The implementation is Wi-Fi only and refuses any VPN mode other than `ALWAYS`; wired tethering and IPv6 remain excluded.
+
+Data path: Shizuku shell-attributed context -> IPv4-only TestNetwork TUN (`192.0.2.2/24`) -> combined gomobile Go netstack -> TCP/UDP sockets pinned with `android_setsocknetwork` to the active VPN's `Network.networkHandle`. The TestNetwork is accepted only after its interface name matches the created TUN and its capabilities include `TRANSPORT_TEST`. IPv4 DNS comes from custom IPv4 literals or the active VPN's IPv4 DNS; when the VPN publishes no IPv4 DNS, the configured fallback address is `1.1.1.1`, but all DNS sockets still use the VPN-bound datapath.
+
+Before starting Wi-Fi, the helper enables `setPreferTestNetworks(true)`, stops any existing Wi-Fi downstream, starts the saved hotspot through the shell-context Wi-Fi system API, and waits for `dumpsys tethering` to report exactly the owned TestNetwork interface as upstream. It only reports ACTIVE after that exact-upstream check.
+
+A 1-second watchdog checks the active VPN handle. Loss or replacement clears the Go network binding (zero means refuse new dials), stops Wi-Fi downstream, then releases the datapath, TestNetwork, keep-alive callback, and TUN fd. If downstream shutdown cannot be confirmed, the engine keeps the protected TestNetwork and preference alive and retries; it does not tear down the upstream in a way that could cause physical-network fallback. Normal stop uses the same downstream-first ordering.
+
+The platform path requires Android 12+ and presence of the hidden TestNetwork/tethering/Wi-Fi APIs. Unsupported devices/OEM builds fail closed. These APIs and the shell context are runtime-sensitive and have not yet been validated on the target POCO X4 GT/MIUI device.
+
+Pure JVM tests now cover VPN-required start mode, Wi-Fi-only mode, IPv4-only DNS parsing, and exact upstream selection. Go `go test ./... -count=1` and `go vet ./...` passed on branch HEAD `5555a0007527860f902d97640baeff29b8ff8a8a` (run `50370876673`). Android AAR run `50370876745` and packaging run `50370876671` were still in progress at the last observation. Physical-device validation remains **Not run**; do not mark this phase complete or claim a usable APK until CI and device tests pass.
