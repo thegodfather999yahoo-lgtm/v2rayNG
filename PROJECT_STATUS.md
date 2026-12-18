@@ -448,3 +448,11 @@ For every continuation:
 - Fixed the compile-time SDK visibility issue by invoking the hidden `LinkProperties.addDnsServer(InetAddress)` method reflectively while retaining the explicit IPv4 DNS list. Commit: `9b7a48406875789a2ea4800e4fc210b961f7f8af`.
 - This is a source-level compile fix only. It has **not yet been verified by a new Gradle/CI run**, and reflection availability on POCO/MIUI remains unverified. Do not mark task 3, task 5, or APK packaging complete on this basis.
 - Not run: `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` on commit `9b7a48406875789a2ea4800e4fc210b961f7f8af`; no workflow run was returned by the commit-run query at this update.
+
+
+### Follow-up CI progress — run 50373406742
+
+- A new packaging run was triggered for compile-fix commit `9b7a48406875789a2ea4800e4fc210b961f7f8af`: [run 50373406742](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50373406742).
+- Confirmed successful steps: Android SDK setup, NDK installation, HEV native-library build, Java/Go setup, pinned gomobile installation, and combined Xray + Shizzi AAR build.
+- At the latest check, `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` are running together in the Gradle step; archive verification and APK artifact upload are pending. No APK artifact is available yet.
+- Task 3 and task 5 remain unverified. No physical-device/POCO MIUI Shizuku or hotspot routing tests have been run.
