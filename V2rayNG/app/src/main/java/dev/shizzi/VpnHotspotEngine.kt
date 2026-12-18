@@ -404,7 +404,8 @@ internal class VpnHotspotEngine(private val context: Context) {
                     if (downstreamMayBeUp && !stopDownstreamAndConfirm()) {
                         return@synchronized
                     }
-                    if (!downstreamMayBeUp && releaseResources()) {
+                    val resourcesReleased = !downstreamMayBeUp && releaseResources()
+                    if (!HotspotServicePolicy.shouldRetryCleanup(downstreamMayBeUp, resourcesReleased)) {
                         state = "ERROR"
                         detail = "VPN path stopped; protected resource cleanup completed"
                         return@Thread
