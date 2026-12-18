@@ -395,3 +395,8 @@ The app-side Shizuku gate now refuses to report an authorized helper when the bi
 ## Android compile correction — 2026-12-18
 
 The first protected-engine packaging attempt (run `50371315489`) stopped at Kotlin compilation because `LinkProperties.addDnsServer` is hidden from the public compile SDK. The call was changed to a reflective lookup on `LinkProperties`, preserving IPv4 DNS configuration without adding a compile-time hidden-API reference (commit `9b7a48406875789a2ea4800e4fc210b961f7f8af`). This does not establish that the method is accessible on every OEM runtime; the subsequent Android build and POCO/MIUI device check are still required.
+
+
+### Follow-up CI progress — run 50373406742
+
+The new build for commit `9b7a48406875789a2ea4800e4fc210b961f7f8af` passed SDK/NDK setup, HEV native compilation, Go/gomobile setup, and combined Xray + Shizzi AAR generation. The Gradle test/compile/lint/assemble step was still running at the latest check; APK archive verification and artifact upload had not started. Do not treat this as a successful APK build until those steps finish.
