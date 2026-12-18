@@ -170,7 +170,7 @@ class TetherClient(context: Context) {
                 if (clearRemote()) onServiceLost?.invoke()
             }
         }
-        if (!runCatching { binder.linkToDeath(recipient, 0) }.getOrDefault(false)) {
+        if (!runCatching { binder.linkToDeath(recipient, 0); true }.getOrDefault(false)) {
             return false
         }
         deathRecipient = recipient
