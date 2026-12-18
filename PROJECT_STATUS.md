@@ -5,9 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD: `a23e4fb9bbb9a775fb428ec05381882df9376045`
+- Current recorded branch HEAD: `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
+- Latest continuation: refined group tabs and corrected remaining dark-theme accent colors; see commits `e8a9efa2fb28279e28564524cbbdefe0dbf36778` and `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`.
 
 ---
 
@@ -73,6 +74,8 @@ Only items listed here have been committed to the branch. A commit does not by i
 | Added Shizuku-related dependency/manifest/AIDL groundwork and Shizzi service contract file(s) | [Commit 5ddaa07](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805) | Integration groundwork only; not a working Shizzi engine |
 | Updated dark theme palette toward midnight navy with cyan/teal accents | [Commit a259067](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a259067f6a964c39d49d16e6ebb6b61b82bc9f3d) | Source committed; build/UI not verified |
 | Restyled connection bar/button with rounded tunnel-inspired controls | [Commit a23e4fb](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/a23e4fb9bbb9a775fb428ec05381882df9376045) | Source committed; build/UI not verified |
+| Restyled subscription group selector with a raised navy surface and filled cyan selected state | [Commit e8a9efa](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/e8a9efa2fb28279e28564524cbbdefe0dbf36778) | Source committed; build/UI not verified |
+| Corrected remaining dark theme secondary and surface tint colors to cyan/teal | [Commit fc6a310](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/fc6a3106a527c0ec84ebba9e55d08c0dc06154e5) | Source committed; build/UI not verified |
 
 ### Current branch change summary
 
@@ -80,7 +83,7 @@ Compared with commit `5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805`, the latest reco
 - `V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/compose/Theme.kt`
 - `V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainBottomBar.kt`
 
-The current recorded head is `a23e4fb9bbb9a775fb428ec05381882df9376045`.
+The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428ec05381882df9376045`; latest source commits are recorded above.
 
 ---
 
