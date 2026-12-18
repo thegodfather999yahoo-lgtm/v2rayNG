@@ -90,8 +90,10 @@ internal class VpnHotspotEngine(private val context: Context) {
 
             setPreferTestNetworks(true)
             stopWifiTethering()
-            startWifiTethering()
+            // Treat the downstream as possibly started before invoking the platform;
+            // an OEM may accept the request and then throw while reporting the result.
             downstreamMayBeUp = true
+            startWifiTethering()
 
             check(awaitSoleUpstream(interfaceName!!, UPSTREAM_TIMEOUT_MS)) {
                 "UPSTREAM_NOT_VERIFIED: tethering did not select only ${interfaceName}"
@@ -279,11 +281,10 @@ internal class VpnHotspotEngine(private val context: Context) {
 
     private fun stopDownstreamAndConfirm(): Boolean {
         val manager = tetheringManager ?: return false
-        val accepted = runCatching {
+        runCatching {
             manager.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
                 .invoke(manager, WIFI_TETHERING)
-            true
-        }.getOrDefault(false)
+        }.onFailure { Log.e(TAG, "Wi-Fi stop request failed; checking actual downstream state", it) }
         val down = awaitWifiDown(DOWNSTREAM_STOP_TIMEOUT_MS)
         if (down) downstreamMayBeUp = false
         // The observed downstream state is authoritative. A stop request can report
@@ -346,7 +347,7 @@ internal class VpnHotspotEngine(private val context: Context) {
                 } catch (_: InterruptedException) {
                     return@Thread
                 }
-                val current = activeVpn()?.networkHandle ?: 0L
+                val current = runCatching { activeVpn()?.networkHandle ?: 0L }.getOrDefault(0L)
                 if (current != handle) {
                     Log.e(TAG, "VPN lost or replaced; stopping Wi-Fi downstream fail-closed")
                     synchronized(this) {
