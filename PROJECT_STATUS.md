@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `e06c52d7099bf7debed791f151a973813e22af28`
+- Current recorded branch HEAD before this log update: `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: updated both technical notes and project control record after vendoring the Shizzi Go datapath and adding an IPv4-only regression test/CI workflow. Datapath commit: `97ad5aaf753c0019e62e4da268c5faa1d8abca58`; CI commit: `51534380231e79fec748a8e1ea58d62f20ecda2f`.
+- Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The AAR workflow is queued; no AAR build result is claimed yet.
 
 ---
 
@@ -109,8 +109,9 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 - Continued source inspection of Shizzi `datapath/datapath.go`, `datapath/bind.go`, `app/build.gradle.kts`, `TetherSession.kt`, `TetherService.kt`, and its `.github/workflows/build.yml`; documented concrete IPv6, ABI, toolchain, and tethering-scope blockers in `HOTSPOT_INTEGRATION_NOTES.md` commit `7bdaacc92d6919348226f11083af4b3a8ff31c08`.
 - Added the upstream Go datapath source files under `V2rayNG/datapath/`; modified `datapath.go` so the production stack registers IPv4 only, installs ICMPv4 only, and has only the IPv4 default route. The remaining datapath files retain the upstream MIT license notice in `SHIZZI-LICENSE`.
 - Added `ipv4_only_test.go`, which exercises the shared production protocol-stack factory and asserts IPv4 routing exists while IPv6 routing is unavailable.
-- Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3. The workflow was queried immediately after the push and no run was yet listed; do not claim the test passed.
-- Still not implemented: gomobile AAR build/Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. No Go test, Gradle build, APK build, or physical-device test has been confirmed.
+- Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3. GitHub Actions run `50323425055` completed successfully on commit `e06c52d7099bf7debed791f151a973813e22af28`; both the test and vet steps reported `success`.
+- Added `.github/workflows/hotspot-aar.yml` to compile the vendored datapath into a gomobile AAR for `android/arm64` and `android/arm`, then upload it as a 14-day Actions artifact. Workflow commit: `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. Run `50349713911` was queued when this record was written; do not claim the AAR has built until the run completes successfully.
+- Still not implemented: gomobile AAR Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. Go unit tests and `go vet` are now confirmed passing; no successful AAR build, Gradle build, APK build, or physical-device test has been confirmed.
 - Updated `HOTSPOT_INTEGRATION_NOTES.md` to reflect the new source-level datapath work and avoid stale statements that no Go datapath source exists.
 - The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
