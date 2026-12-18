@@ -8,7 +8,7 @@
 - Current recorded branch HEAD before this log update: `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The Android gomobile AAR workflow completed successfully in run `50349713911`; the arm64+arm AAR artifact `shizzi-datapath-android-aar` (7,966,496 bytes) was uploaded. The AAR is not yet wired into the app's Gradle build or Kotlin service.
+- Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The Android gomobile AAR workflow completed successfully in run `50349713911`; the arm64+arm AAR artifact `shizzi-datapath-android-aar` (7,966,496 bytes) was uploaded. Added a second CI workflow to build the complete Play Store debug app with the AAR and inspect packaged native libraries; run `50350251453` is currently in progress on commit `94084d06a46e85c4d2a3627c2a6b1707f11b310f`. The AAR is not yet wired into the app's normal local Gradle build or Kotlin service.
 
 ---
 
@@ -103,6 +103,8 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 - New toolchain finding: Shizzi's workflow uses Go 1.26.3, gomobile, and NDK 27.0.12077973; target v2rayNG build uses NDK 30.0.16248370 and does not provision Go/gomobile. Compatibility must be proven rather than copying the upstream task blindly.
 - Scope decision retained: initially integrate Wi-Fi hotspot only; do not expose USB/Bluetooth/NCM/Ethernet as working features.
 
+| Added a Hotspot app packaging validation workflow that builds HEV + libv2ray + Shizzi AAR, assembles ARM-only Play Store debug APKs, and checks all required native libraries in each APK | [Commit 94084d0](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/commit/94084d06a46e85c4d2a3627c2a6b1707f11b310f) | Run `50350251453` is in progress; app assembly and ZIP validation have not yet completed |
+
 ## 4. Validation log
 
 - No GitHub Actions workflow run was associated with code commit `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`; combined commit status returned no checks. This is not a successful build.
@@ -111,7 +113,7 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 - Added `ipv4_only_test.go`, which exercises the shared production protocol-stack factory and asserts IPv4 routing exists while IPv6 routing is unavailable.
 - Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3. GitHub Actions run `50323425055` completed successfully on commit `e06c52d7099bf7debed791f151a973813e22af28`; both the test and vet steps reported `success`.
 - Added `.github/workflows/hotspot-aar.yml` to compile the vendored datapath into a gomobile AAR for `android/arm64` and `android/arm`, then upload it as a 14-day Actions artifact. Workflow commit: `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. Run `50349713911` is in progress; NDK installation is running, and gomobile/AAR steps are pending. Do not claim the AAR has built until the run completes successfully.
-- Still not implemented: gomobile AAR Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. Go unit tests and `go vet` are confirmed passing; gomobile AAR generation is now confirmed passing. No Gradle build, APK build, or physical-device test has been confirmed.
+- Still not implemented: normal local Gradle integration of the gomobile AAR, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. The new CI workflow temporarily places the generated AAR in `app/libs` for an ARM-only debug packaging check; this is not yet the permanent local build integration. Go unit tests and `go vet` are confirmed passing; gomobile AAR generation is now confirmed passing. No Gradle build, APK build, or physical-device test has been confirmed.
 - Updated `HOTSPOT_INTEGRATION_NOTES.md` to reflect the new source-level datapath work and avoid stale statements that no Go datapath source exists.
 - The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
