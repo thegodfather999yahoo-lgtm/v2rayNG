@@ -47,7 +47,7 @@ jobs:
 
       - name: Build HEV native libraries
         run: |
-          bash compile-hevtun.sh
+          ABIS="armeabi-v7a arm64-v8a" bash compile-hevtun.sh
           cp -r libs "$GITHUB_WORKSPACE/V2rayNG/app/"
 
       - name: Set up Java
@@ -81,6 +81,19 @@ jobs:
           export GOFLAGS="-ldflags=-checklinkname=0"
           gomobile bind -target=android/arm64,android/arm -androidapi 24 -o V2rayNG/app/libs/libv2ray-hotspot.aar ./AndroidLibXrayLite ./V2rayNG/datapath
           test -s V2rayNG/app/libs/libv2ray-hotspot.aar
+          python3 - <<'PY'
+          import zipfile
+          aar = "V2rayNG/app/libs/libv2ray-hotspot.aar"
+          with zipfile.ZipFile(aar) as archive:
+              names = set(archive.namelist())
+              for abi in ("arm64-v8a", "armeabi-v7a"):
+                  expected = f"jni/{abi}/libgojni.so"
+                  if expected not in names:
+                      raise SystemExit(f"AAR missing {expected}")
+              if "classes.jar" not in names:
+                  raise SystemExit("AAR missing classes.jar")
+          print("Combined Xray + Shizzi AAR contains gomobile classes and both ARM JNI libraries")
+          PY
 
       - name: Assemble ARM Android debug APKs
         working-directory: V2rayNG
@@ -96,8 +109,13 @@ jobs:
           import zipfile
 
           apks = glob.glob("V2rayNG/app/build/outputs/apk/playstore/debug/*.apk")
-          if not apks:
-              raise SystemExit("No Play Store debug APKs were produced")
+          if len(apks) != 2:
+              raise SystemExit(f"Expected exactly two ARM ABI APK splits, found {len(apks)}: {apks}")
+          expected_abis = {"arm64-v8a", "armeabi-v7a"}
+          observed_abis = set()
+          import os
+          import subprocess
+          aapt = f"{os.environ['ANDROID_HOME']}/build-tools/37.0.0/aapt"
 
           for apk in apks:
               with zipfile.ZipFile(apk) as archive:
@@ -110,6 +128,9 @@ jobs:
                   if len(abi_dirs) != 1:
                       raise SystemExit(f"{apk}: expected one ABI split, found {abi_dirs}")
                   abi = abi_dirs[0]
+                  observed_abis.add(abi)
+                  if abi not in expected_abis:
+                      raise SystemExit(f"{apk}: unexpected ABI split {abi}")
                   for library in (
                       "libgojni.so",
                       "libhev-socks5-tunnel.so",
@@ -118,7 +139,13 @@ jobs:
                       expected = f"lib/{abi}/{library}"
                       if expected not in names:
                           raise SystemExit(f"{apk}: missing {expected}")
-                  print(f"{apk}: all required native libraries present for {abi}")
+                  badging = subprocess.check_output([aapt, "dump", "badging", apk], text=True)
+                  if "sdkVersion:'24'" not in badging:
+                      raise SystemExit(f"{apk}: manifest minSdk is not 24")
+                  print(f"{apk}: required native libraries present for {abi}; minSdk=24")
+
+          if observed_abis != expected_abis:
+              raise SystemExit(f"Expected ABI coverage {sorted(expected_abis)}, found {sorted(observed_abis)}")
           PY
 
       - name: Upload debug APKs
