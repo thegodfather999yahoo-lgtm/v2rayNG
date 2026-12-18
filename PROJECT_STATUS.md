@@ -568,3 +568,13 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - Latest Android app workflow run 50380443735 targets audit code commit aab027f670d3dca281538ce7e5d63b4dd1826cf7 and is pending. Do not mark the audit build-verified until Gradle unit tests, Kotlin compilation, lint, APK assembly, and ABI/native-library inspection pass on the current HEAD.
 - Not run: physical POCO X4 GT/MIUI checks for battery drain, DNS resolution over the VPN, network handover under real Wi-Fi/mobile transitions, Shizuku binder reconnect, TestNetwork/tethering APIs, client hotspot traffic, VPN-loss teardown, and UI interaction/animation smoothness. These require a physical Android device.
 - This is a continuing whole-project reliability audit. The source-level review and fixes recorded above are not proof that every repository file or every runtime path has been inspected or verified.
+
+
+### Build failure diagnosis and API-level correction — 2026-12-18
+
+- Android workflow `50380443735` completed with failure on code commit `aab027f670d3dca281538ce7e5d63b4dd1826cf7`.
+- The build log confirms `:app:testPlaystoreDebugUnitTest`, Kotlin compilation, and APK assembly task execution completed before lint stopped the workflow. Lint reported five NewApi errors associated with the `LinkProperties()` constructor in `VpnHotspotEngine.setupTestNetwork`, which requires API 29 while the app minSdk is 24. APK verification and artifact upload did not run.
+- Corrected the API contract by annotating `setupTestNetwork` with `@RequiresApi(Build.VERSION_CODES.Q)`. The engine's supported-platform gate already requires Android 12+ before reaching this call.
+- Fix commit: `fe672feca6432d2e5bc4a840bb2864c6c9a2460c`.
+- Fresh exact-commit validation is running as workflow `50382416114`. It must pass unit tests, Kotlin compilation, lint, APK assembly, and native-library ABI checks before this build is considered complete.
+- This correction addresses the confirmed lint blocker; it does not certify hidden API behavior, Shizuku permissions, actual hotspot routing, DNS, or battery performance on MIUI. Physical POCO X4 GT validation remains required.
