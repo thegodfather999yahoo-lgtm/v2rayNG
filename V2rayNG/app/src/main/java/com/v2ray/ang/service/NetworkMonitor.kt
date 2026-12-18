@@ -141,4 +141,4 @@ class NetworkMonitor(
     }
 }
 
-internal fun isCurrentUpstream(current: Network?, lost: Network): Boolean = current == lost
+internal fun <T> isCurrentUpstream(current: T?, lost: T): Boolean = current == lost
