@@ -85,6 +85,7 @@ jobs:
       - name: Build Shizzi datapath AAR
         working-directory: V2rayNG/datapath
         run: |
+          mkdir -p build
           gomobile init
           gomobile bind -target=android/arm64,android/arm -androidapi 30 -o build/shizzi-datapath.aar .
 
@@ -114,17 +115,23 @@ jobs:
           for apk in apks:
               with zipfile.ZipFile(apk) as archive:
                   names = set(archive.namelist())
-                  required = [
-                      name for name in names
-                      if name.endswith("/libgojni.so")
-                      or name.endswith("/libhev-socks5-tunnel.so")
-                      or name.endswith("/libhevsockstun.so")
-                  ]
-                  if not any(name.endswith("/libgojni.so") for name in required):
-                      raise SystemExit(f"{apk}: missing libgojni.so")
-                  if not any(name.endswith("/libhev-socks5-tunnel.so") for name in required):
-                      raise SystemExit(f"{apk}: missing libhev-socks5-tunnel.so")
-                  print(f"{apk}: native libraries present: {len(required)}")
+                  abi_dirs = sorted({
+                      name.split("/")[1]
+                      for name in names
+                      if name.startswith("lib/") and name.count("/") >= 2
+                  })
+                  if len(abi_dirs) != 1:
+                      raise SystemExit(f"{apk}: expected one ABI split, found {abi_dirs}")
+                  abi = abi_dirs[0]
+                  for library in (
+                      "libgojni.so",
+                      "libhev-socks5-tunnel.so",
+                      "libhevsockstun.so",
+                  ):
+                      expected = f"lib/{abi}/{library}"
+                      if expected not in names:
+                          raise SystemExit(f"{apk}: missing {expected}")
+                  print(f"{apk}: all required native libraries present for {abi}")
           PY
 
       - name: Upload debug APKs
