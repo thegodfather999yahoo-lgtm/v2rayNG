@@ -236,3 +236,12 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Added `timeout-minutes: 45` to the packaging job to prevent indefinite runner hangs. Commit: `7c8c558fe08e11444349ecca16f9bd18505a76ca`.
 - A new push-triggered workflow run was requested by that workflow change; monitor its actual status before claiming APK availability.
 - The six work phases remain: (1) native packaging validation, (2) APK build/ZIP inspection, (3) Shizuku helper service and lifecycle, (4) Hotspot UI, (5) VPN traffic routing and leak prevention, (6) device validation on POCO X4 GT/MIUI. Only the combined AAR portion of phase 1 is currently successful; none of phases 2-6 is complete.
+
+
+## Fresh bounded packaging run 50358431553 (2026-12-18)
+
+- Workflow change commit: `7c8c558fe08e11444349ecca16f9bd18505a76ca`; added a 45-minute job timeout.
+- Fresh run: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50358431553
+- Latest observed state: `in_progress`; setup, checkout, Android SDK, and NDK installation succeeded. HEV native-library compilation is `in_progress`. AAR, APK assembly, ZIP inspection, and artifact upload are pending. No APK artifact exists yet.
+- The previous run `50357188268` remained stale/inaccessible at APK assembly and its job-log download returned BlobNotFound; it is not counted as a successful APK build.
+- Current six-phase tracker: phase 1 combined AAR build passed on the prior run; phase 2 is being retried on this fresh run; phases 3-6 remain unimplemented/unverified.
