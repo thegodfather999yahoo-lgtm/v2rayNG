@@ -107,3 +107,13 @@ This document records source inspection only. It is not evidence that the Hotspo
 - Workflow creation commit: `5ea63e1f1172fdd318a57aa33ac725975719a2f1`. Workflow hardening commit: `94084d06a46e85c4d2a3627c2a6b1707f11b310f`.
 - Run `50350212153` was started against the initial workflow commit; run `50350251453` was started against the hardened workflow commit and is currently in progress. Only the latter is authoritative for the updated workflow.
 - This is CI-only artifact handoff. The normal local Gradle build still does not generate or acquire the AAR automatically, and the Kotlin Shizuku UserService/session implementation is still absent.
+
+
+## Duplicate gomobile runtime diagnosis and single-AAR correction (2026-12-18)
+
+- App build run `50350251453` completed with failure at `:app:checkPlaystoreDebugDuplicateClasses`. The log explicitly reports duplicate `go.Seq`, `go.Universe`, and related runtime classes in both `libv2ray.aar` and `shizzi-datapath.aar`.
+- This is a known gomobile multi-AAR limitation: separate AARs each package the shared Go Java runtime. The safe correction is to bind both Go packages in one gomobile invocation and package one AAR, rather than disabling duplicate-class checks or deleting Xray. See the upstream gomobile bind docs and the reported duplicate-runtime issue: https://golang.org/x/mobile/cmd/gomobile and https://github.com/golang/go/issues/56567.
+- Updated `.github/workflows/hotspot-app-build.yml` to use Go 1.27.0, the x/mobile revision pinned by the AndroidLibXrayLite submodule, a Go workspace linking the exact checked-out Xray submodule and the IPv4-only Shizzi datapath module, and a single `gomobile bind` invocation over both packages.
+- Correction commit: `b6870f5201ed32a960b875bb5d2ee36be2ae6b3a`.
+- Validation run `50351591000` is queued. Do not mark the combined AAR or APK as built until this run passes.
+- The standalone AAR build workflow remains useful as an isolated datapath compile check, but its artifact must not be added beside libv2ray as a second gomobile AAR.
