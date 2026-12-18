@@ -424,3 +424,10 @@ Introduced `BindAttemptRegistry<T>` and integrated it into `TetherClient`. The r
 ## Tethering state parser correction (2026-12-18)
 
 A source review found that raw Kotlin regex strings in the engine used doubled backslashes for whitespace and word boundaries. That meant the parser could fail to recognize actual downstream/upstream records. The parsing logic was moved to pure `HotspotServicePolicy` helpers, the regex patterns were corrected, and JVM tests were added for active/inactive Wi-Fi tethering lines and TestNetwork versus physical upstream extraction. Commits: `790703605b2e4cc1379ef70f102a82b2936ead13`, `90b561acdb61bcfd3b37ae21682794ef87921edd`, `a3244d40578439fec1835860eaad62559c95f31c`, `254574662732c47783e0572759b6fa2d0cd958c9`, `9d70cc400fdcdb09956a7b65677cdb11f4cdc17c`. CI run `50376636470` was pending on an earlier commit and does not include the final regex correction. Current HEAD remains unverified; device tests are still required.
+
+
+## Shizuku disconnect/rebind lifecycle correction (2026-12-18)
+
+A follow-up review found that `onServiceDisconnected` previously cleared the remote proxy but kept the old bind-attempt token active. A delayed reconnect callback could therefore publish a proxy from an attempt whose deferred had already failed. The callback now invalidates that exact attempt and unbinds its connection, requiring a fresh bind on the next operation. Added a registry regression test for invalidated-disconnected versus replacement attempts. Commits: `944f794d65705c84dac29ddd95cd0fe7fd50b211` and `018f8c7d4eabf2cef7892eeab01448e468bca935`.
+
+Not verified yet: JVM test suite and Kotlin compile on exact HEAD `018f8c7d4eabf2cef7892eeab01448e468bca935`, plus physical Shizuku disconnect/rebind testing on POCO X4 GT/MIUI. Packaging run `50377051642` targets the earlier regex-only commit `2a91b6a6800bdb85aa0d1a3bcac7648ce50cbb9c` and cannot validate this later lifecycle change.
