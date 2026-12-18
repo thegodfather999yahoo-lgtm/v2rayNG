@@ -52,4 +52,24 @@ class HotspotServicePolicyTest {
         assertEquals(first, second)
         assertEquals(HelperSessionState.IDLE, second.state)
     }
+
+    @Test
+    fun detectsWifiDownstreamFromTetheringStateOutput() {
+        assertTrue(HotspotServicePolicy.hasWifiDownstream("wlan0 - TetheredState - serving"))
+        assertFalse(HotspotServicePolicy.hasWifiDownstream("wlan0 - AvailableState - idle"))
+        assertFalse(HotspotServicePolicy.hasWifiDownstream("no tethered interfaces"))
+    }
+
+    @Test
+    fun extractsUpstreamInterfacesFromTetheringOutput() {
+        val output = """
+            Current upstream interface(s): testtun0
+            Other status: wlan0
+        """.trimIndent()
+        assertEquals(listOf("testtun0"), HotspotServicePolicy.parseUpstreams(output))
+        assertEquals(
+            listOf("rmnet_data0"),
+            HotspotServicePolicy.parseUpstreams("Current upstream: rmnet_data0"),
+        )
+    }
 }
