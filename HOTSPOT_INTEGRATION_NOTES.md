@@ -358,3 +358,8 @@ The embedded datapath previously treated network handle 0 as permission to use t
 Regression tests were added for both initial unbound state and reset-after-binding. Commits: `40f43865fe8bb50055bec38c7ce3af28f8217260`, `5a0380e5d0be49f44be113da87e2c9b1bdd26e0e`.
 
 CI runs triggered: Go datapath run `50365348415` and Android packaging run `50365348468`; both were queued at the last observation. Do not mark the change verified until Actions reports success. This guard alone does not implement the Android TestNetwork/TUN session, VPN locator/watchdog, Wi-Fi tethering selection, or upstream verification.
+
+
+### Regression test compile correction
+
+Go run `50365348457` exposed a compile error in the test double: `syscall.RawConn.Control` takes `func(uintptr)`, not `func(uintptr) error`. Corrected in `7bea9a77173e2af1b4c3319d78cf933649ff85d8`. The corrected regression test remains unverified until a Go CI run on that commit passes. The earlier successful run predates this test.
