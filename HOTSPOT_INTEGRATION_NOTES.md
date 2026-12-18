@@ -77,3 +77,13 @@ The upstream Go datapath can bind sockets to the observed VPN network, but the s
 ## Verification status
 
 This document records source inspection only. It is not evidence that the Hotspot engine has been integrated, built, or tested.
+
+
+## Android AAR build automation added (2026-12-18)
+
+- Added `.github/workflows/hotspot-aar.yml` in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`.
+- The workflow installs Go 1.26.3, the exact `golang.org/x/mobile` revision pinned in `datapath/go.mod`, Java 21, and Android NDK 27.0.12077973.
+- It runs `gomobile init`, then attempts `gomobile bind -target=android/arm64,android/arm -androidapi 30` and uploads the resulting AAR as a GitHub Actions artifact.
+- Workflow run `50349713911` was queued when this note was written. The AAR build is **not yet verified**; inspect the run before wiring the output into Gradle.
+- This workflow currently produces only arm64 and arm AAR outputs. The app still declares x86_64 and x86 APK splits. Do not silently add an incomplete AAR to the app's `libs` folder or break those ABI outputs. Resolve ABI policy and add explicit packaging/build checks before app integration.
+- The separate Go test/vet workflow passed in run `50323425055` on commit `e06c52d7099bf7debed791f151a973813e22af28`.
