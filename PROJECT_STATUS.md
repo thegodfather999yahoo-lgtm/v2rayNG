@@ -587,3 +587,12 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - Workflow change commit: `fffa81154f96e5844bea13b330e3af6fad470f05`.
 - The earlier validation run `50382416114` was for the pre-ARM64-only workflow and must not be used as evidence for the requested final package. A fresh workflow run triggered by the workflow change is required.
 - ARM32 is intentionally out of scope now. This does not prove runtime functionality on the user's MIUI device.
+
+
+## Reliability audit continuation — 2026-12-18 (ARM64 build/Lint follow-up)
+
+- ARM32 support was removed from the hotspot app-build workflow at the user's request; the workflow now targets `arm64-v8a` only.
+- CI run `50382714737` completed with failure. Native HEV libraries and the combined Xray + Shizzi AAR built successfully; Kotlin compilation and `:app:testPlaystoreDebugUnitTest` also completed successfully. `:app:assemblePlaystoreDebug` completed before Lint, but native-library verification and artifact upload were skipped because `:app:lintPlaystoreDebug` failed.
+- The unique actionable Lint failure was `NewApi` at `VpnHotspotEngine.kt:83`: the API 29+ `setupTestNetwork` call was behind a custom capability predicate that Lint could not infer. The helper already has `@RequiresApi(Q)`, but that annotation alone did not satisfy the call-site analysis.
+- Fixed this by adding an explicit `Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q` check immediately before the call. Commit: `4e6539dbbe5f402fb5e556fcdf3a063efe39559a`.
+- A new CI run for this commit is required to verify the fix. No successful ARM64 APK artifact is claimed yet; device-level Hotspot routing and UI checks remain unverified.
