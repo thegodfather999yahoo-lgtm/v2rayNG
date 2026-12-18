@@ -475,3 +475,12 @@ For every continuation:
 - Branch HEAD verified as `38b06ebc226c47c47b23f2eff70b6aa00dcbb8c0` at this update. Play Store debug workflow run `50375753091` was queued/pending; no job result or artifact was available at the time of this note.
 - **Not run:** targeted lifecycle JVM regression test (no dedicated test exists yet); `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, and `:app:assemblePlaystoreDebug` pending CI. **Not run:** Shizuku bind/timeout/unbind/device scenarios on POCO X4 GT/MIUI.
 - Task 3 remains partially complete. The attempt-identity race is addressed in source, but this is not runtime-verified. Add deterministic tests for stale callbacks, timeout invalidation, explicit unbind, and disconnect; then validate on a device.
+
+
+## Deterministic bind-attempt registry and regression coverage (2026-12-18)
+
+- Added `BindAttemptRegistry<T>` to isolate the active-attempt identity rule from Android/Shizuku framework callbacks.
+- Added JVM regression tests for: a callback token invalidated by timeout, invalidation of an old attempt after a newer attempt is active, and explicit unbind idempotency.
+- Integrated the registry into `TetherClient`: callback publication and post-await validation check the active token; timeout and unbind invalidate the exact token before unbinding its ServiceConnection.
+- Commits: registry `3b5a5f40f9d8125c2ea56ccd8c0ab9f9b1774a3f`; tests `4b9bc5bab56bb6aba55d5ec77529ab2348d02547`; client integration `4f5a33f990efc2b27f6485ad42d61413d096494a`.
+- **Verification pending:** the workflow triggered on the test-file commit (`50376498534`) was cancelled by subsequent pushes; the previous build (`50375753091`) was still in progress at last observation and does not include this integration. No passing JVM/Gradle result for this exact HEAD is available yet. Physical Shizuku lifecycle validation remains Not run.
