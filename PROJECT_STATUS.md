@@ -282,3 +282,11 @@ For every continuation:
 - Confirmed successful steps: checkout/submodules, Android SDK setup, both NDK installations, HEV native-library build, Java setup, Go 1.27 setup, and pinned gomobile installation.
 - The combined Xray + Shizzi AAR bind is currently running; Gradle APK assembly, native ZIP verification, and artifact upload remain pending. Run status remains `in_progress`; no artifact is published yet.
 - This confirms the prior workflow environment/linker-flag fix has advanced beyond the previous Go/HEV setup blockers, but it does not yet confirm that gomobile bind succeeds.
+
+
+## Combined AAR success — run 50357188268 (2026-12-18)
+
+- The pinned gomobile setup completed successfully.
+- `Build a single combined Xray + Shizzi AAR` completed with conclusion `success`. This confirms the combined gomobile bind now passes with the exported Go 1.27 linkname compatibility flag and Android API 24 manifest target.
+- Run state at this update: `in_progress`; APK assembly step: `in_progress`; native ZIP verification: `pending`; artifact upload: `pending`.
+- Artifacts currently listed: 0. No installable APK is declared available until artifact upload and archive inspection succeed.
