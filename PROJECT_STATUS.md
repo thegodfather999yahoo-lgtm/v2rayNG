@@ -5,7 +5,7 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `eeb71e0add08a1e4a8180852fc6ad11ab91679d7`
+- Current recorded branch HEAD before this log update: `e06c52d7099bf7debed791f151a973813e22af28`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
 - Latest continuation: updated both technical notes and project control record after vendoring the Shizzi Go datapath and adding an IPv4-only regression test/CI workflow. Datapath commit: `97ad5aaf753c0019e62e4da268c5faa1d8abca58`; CI commit: `51534380231e79fec748a8e1ea58d62f20ecda2f`.
