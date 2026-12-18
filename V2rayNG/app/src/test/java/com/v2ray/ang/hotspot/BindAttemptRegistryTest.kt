@@ -30,6 +30,21 @@ class BindAttemptRegistryTest {
     }
 
     @Test
+    fun serviceDisconnectInvalidatesAttemptSoLateReconnectCannotPublish() {
+        val registry = BindAttemptRegistry<Any>()
+        val disconnectedAttempt = Any()
+        val replacementAttempt = Any()
+        registry.activate(disconnectedAttempt)
+
+        assertTrue(registry.invalidate(disconnectedAttempt))
+        registry.activate(replacementAttempt)
+
+        assertFalse(registry.isActive(disconnectedAttempt))
+        assertTrue(registry.isActive(replacementAttempt))
+        assertFalse(registry.invalidate(disconnectedAttempt))
+    }
+
+    @Test
     fun explicitUnbindInvalidatesCurrentAttemptExactlyOnce() {
         val registry = BindAttemptRegistry<Any>()
         val attempt = Any()
