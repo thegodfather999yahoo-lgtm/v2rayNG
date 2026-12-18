@@ -52,6 +52,8 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Network handover must outlive cancellable connection-delay jobs.
+    private val networkMonitorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var isReloading = false
@@ -189,6 +191,7 @@ object CoreServiceManager {
 
         networkMonitor?.unregister()
         networkMonitor = null
+        networkMonitorScope.coroutineContext.cancelChildren()
         currentVpnInterface = null
 
         if (isRunning()) {
@@ -233,7 +236,7 @@ object CoreServiceManager {
         lateinit var monitor: NetworkMonitor
         monitor = NetworkMonitor(
             connectivity = connectivity,
-            scope = connectionTestScope,
+            scope = networkMonitorScope,
             onUnderlyingNetworksChanged = { networks -> serviceControl?.get()?.setUnderlyingNetworks(networks) },
             onHandover = {
                 if (networkMonitor === monitor && isRunning()) reloadCore()
