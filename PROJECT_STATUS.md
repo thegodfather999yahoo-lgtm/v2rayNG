@@ -290,3 +290,11 @@ For every continuation:
 - `Build a single combined Xray + Shizzi AAR` completed with conclusion `success`. This confirms the combined gomobile bind now passes with the exported Go 1.27 linkname compatibility flag and Android API 24 manifest target.
 - Run state at this update: `in_progress`; APK assembly step: `in_progress`; native ZIP verification: `pending`; artifact upload: `pending`.
 - Artifacts currently listed: 0. No installable APK is declared available until artifact upload and archive inspection succeed.
+
+
+## APK build guardrail update (2026-12-18)
+
+- Run `50357188268` remained marked `in_progress` after the combined AAR step succeeded; APK assembly had not reported completion, no artifacts were listed, and the job-log endpoint returned BlobNotFound. This is a stale/inaccessible build observation, not evidence of success or failure.
+- Added `timeout-minutes: 45` to the packaging job to prevent indefinite runner hangs. Commit: `7c8c558fe08e11444349ecca16f9bd18505a76ca`.
+- A new push-triggered workflow run was requested by that workflow change; monitor its actual status before claiming APK availability.
+- The six work phases remain: (1) native packaging validation, (2) APK build/ZIP inspection, (3) Shizuku helper service and lifecycle, (4) Hotspot UI, (5) VPN traffic routing and leak prevention, (6) device validation on POCO X4 GT/MIUI. Only the combined AAR portion of phase 1 is currently successful; none of phases 2-6 is complete.
