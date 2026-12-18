@@ -385,3 +385,8 @@ A 1-second watchdog checks the active VPN handle. Loss or replacement clears the
 The platform path requires Android 12+ and presence of the hidden TestNetwork/tethering/Wi-Fi APIs. Unsupported devices/OEM builds fail closed. These APIs and the shell context are runtime-sensitive and have not yet been validated on the target POCO X4 GT/MIUI device.
 
 Pure JVM tests now cover VPN-required start mode, Wi-Fi-only mode, IPv4-only DNS parsing, and exact upstream selection. Go `go test ./... -count=1` and `go vet ./...` passed on branch HEAD `5555a0007527860f902d97640baeff29b8ff8a8a` (run `50370876673`). Android AAR run `50370876745` and packaging run `50370876671` were still in progress at the last observation. Physical-device validation remains **Not run**; do not mark this phase complete or claim a usable APK until CI and device tests pass.
+
+
+## Shizuku authorization guard follow-up (2026-12-18)
+
+The app-side Shizuku gate now refuses to report an authorized helper when the binder is live and permission appears granted but UID lookup fails. An unknown negative UID is classified as `PermissionRequired`, not `Ready`. Regression coverage was added. Commits: `8c0138baa43341aafaae45b62bd44bf5b220ea09` and `394705b5799877d09e6a66237f59f2d99b0626f3`. Play Store debug CI run `50371315489` on branch HEAD `394705b5799877d09e6a66237f59f2d99b0626f3` was in progress at the time of this note. Device-level Shizuku lifecycle tests remain outstanding.
