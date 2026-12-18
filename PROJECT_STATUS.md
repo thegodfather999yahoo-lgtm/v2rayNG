@@ -5,7 +5,7 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD: `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`
+- Current recorded branch HEAD before this log update: `104e91f8d9f3aab27c6002df797bae62c47f4604`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
 - Latest continuation: refined group tabs and corrected remaining dark-theme accent colors; see commits `e8a9efa2fb28279e28564524cbbdefe0dbf36778` and `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`.
@@ -86,6 +86,15 @@ Compared with commit `5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805`, the latest reco
 The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428ec05381882df9376045`; latest source commits are recorded above.
 
 ---
+
+## 4. Validation log
+
+- No GitHub Actions workflow run was associated with code commit `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`; combined commit status returned no checks. This is not a successful build.
+- The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
+- **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
+- **Not run:** `./gradlew :app:compilePlaystoreDebugKotlin` — same blocker.
+- **Not run:** `./gradlew :app:assemblePlaystoreDebug` — same blocker.
+- **Not run:** physical-device/emulator UI and VPN tests — no device execution channel is available here.
 
 ## 4. Not completed — do not claim otherwise
 
