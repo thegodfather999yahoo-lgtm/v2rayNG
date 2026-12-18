@@ -398,3 +398,11 @@ For every continuation:
 - The first Go CI attempt for the new regression test, run `50365348457`, failed at compile time because the fake `syscall.RawConn.Control` method used the wrong callback signature. This was a test-only interface mismatch; it did not reach test execution.
 - Corrected the fake method signature in commit `7bea9a77173e2af1b4c3319d78cf933649ff85d8`.
 - **Not yet verified:** the corrected test commit has not yet produced a reported green Go Actions run. The earlier successful Go run `50365332012` tested the previous commit without this new regression test and does not validate the correction.
+
+
+### Corrected Go validation and Android lint blocker
+
+- Go datapath workflow run `50365451132` on commit `7bea9a77173e2af1b4c3319d78cf933649ff85d8` completed successfully. Both `go test ./... -count=1` and `go vet ./...` passed, including the new unbound-network regression tests.
+- The combined Android AAR run `50365451134` and app packaging run `50365451096` on the same code commit were still in progress at the last check; they do not include the later Pashto resource fix.
+- Fixed the previously observed Play Store lint blocker by adding the missing Pashto translation for `routing_settings_enable_rule` in `values-ps/strings.xml`. Commit: `00b4e25d5e15d79fb050834555e3fe451ac59572`.
+- **Not yet verified:** lint, Gradle assembly, native-library ZIP inspection, and APK artifact upload on the resource-fix commit. The translation is only a validation unblock; it does not implement Hotspot.
