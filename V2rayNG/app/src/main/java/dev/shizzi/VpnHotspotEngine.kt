@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.annotation.RequiresApi
 import datapath.Datapath
 import datapath.Session
 import java.net.Inet4Address
@@ -210,6 +211,7 @@ internal class VpnHotspotEngine(private val context: Context) {
             ?: error("createTunInterface returned null")
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun setupTestNetwork(
         owner: Class<*>,
         manager: Any,
