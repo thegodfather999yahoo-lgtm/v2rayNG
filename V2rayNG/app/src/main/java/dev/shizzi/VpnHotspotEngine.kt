@@ -309,7 +309,7 @@ internal class VpnHotspotEngine(private val context: Context) {
     private fun awaitWifiDown(timeoutMs: Long): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            val output = runDumpsysTethering() ?: return false
+            val output = runDumpsysTethering()?.takeIf(String::isNotBlank) ?: return false
             val wifiDownstream = output.lineSequence().any { line ->
                 TETHERED_STATE.containsMatchIn(line) &&
                     WIFI_IFACE.containsMatchIn(line)
@@ -349,7 +349,8 @@ internal class VpnHotspotEngine(private val context: Context) {
             process.destroyForcibly()
             return null
         }
-        output.get(DUMPSYS_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        if (process.exitValue() != 0) return null
+        output.get(DUMPSYS_TIMEOUT_MS, TimeUnit.MILLISECONDS).takeIf(String::isNotBlank)
     }.getOrNull()
 
     private fun startVpnWatchdog(handle: Long) {
@@ -422,6 +423,13 @@ internal class VpnHotspotEngine(private val context: Context) {
     private fun releaseResources() {
         runCatching { setPreferTestNetworks(false) }
             .onFailure { Log.e(TAG, "Could not clear test-network preference", it) }
+
+        keepAlive?.let { callback ->
+            runCatching { connectivity.unregisterNetworkCallback(callback) }
+                .onFailure { Log.e(TAG, "TestNetwork keep-alive unregister failed", it) }
+        }
+        keepAlive = null
+
         runCatching { datapath?.stop() }
             .onFailure { Log.e(TAG, "Datapath stop failed", it) }
         datapath = null
@@ -435,12 +443,6 @@ internal class VpnHotspotEngine(private val context: Context) {
             }.onFailure { Log.e(TAG, "TestNetwork teardown failed", it) }
         }
         testNetwork = null
-
-        keepAlive?.let { callback ->
-            runCatching { connectivity.unregisterNetworkCallback(callback) }
-                .onFailure { Log.e(TAG, "TestNetwork keep-alive unregister failed", it) }
-        }
-        keepAlive = null
         runCatching { tunDescriptor?.close() }
             .onFailure { Log.e(TAG, "TUN descriptor close failed", it) }
         tunDescriptor = null
