@@ -380,3 +380,14 @@ For every continuation:
 - Latest observed packaging workflow run `50360693568` failed at `:app:lintPlaystoreDebug`, not at gomobile binding. Exact lint error: `strings.xml:416`, `routing_settings_enable_rule` missing from Pashto (`ps`). APK assembly, native-library verification, and artifact upload were skipped in that run. This is a pre-existing resource lint blocker and is not evidence about task 5 runtime.
 - **Task 5 status: NOT IMPLEMENTED.** The current service remains fail-closed and therefore cannot provide hotspot sharing. No task-5 code, engine integration, or runtime test was completed in this audit. Do not mark task 5 complete until the full protected path is implemented and validated.
 - **Not run:** Gradle unit tests, Kotlin compile, lint after a fix, APK assembly after a fix, emulator/physical-device VPN handover and loss tests, Wi-Fi hotspot client traffic verification, leak tests, and POCO X4 GT/MIUI validation. No Android device execution channel is available in this session.
+
+
+## VPN datapath default-network leak guard (2026-12-18)
+
+- Changed `V2rayNG/datapath/network.go` so an unbound network handle now returns an explicit dial error instead of allowing the process default network. This datapath is dedicated to VPN-required hotspot sessions; an unset VPN binding must never mean “use the physical network”.
+- This protects the startup window before a VPN handle is adopted and the post-unbind state. The Kotlin session/watchdog still must stop Wi-Fi tethering and release the session when VPN loss is detected; this Go guard is an additional fail-closed layer, not a replacement for that teardown.
+- Added `V2rayNG/datapath/network_test.go` tests asserting an unbound handle and a handle reset to zero reject socket dials before invoking `RawConn.Control`.
+- Commits: `40f43865fe8bb50055bec38c7ce3af28f8217260` (guard), `5a0380e5d0be49f44be113da87e2c9b1bdd26e0e` (tests).
+- CI triggered on the test commit: Go datapath workflow run `50365348415` (queued at last check); Android packaging workflow run `50365348468` (queued at last check). These are not test/build passes yet.
+- **Not run:** local `go test ./...` and `go vet ./...` because this session has GitHub repository access but no checked-out project runtime; wait for Actions results. **Not run:** Android emulator/physical-device VPN loss and hotspot traffic tests.
+- Task 5 remains **in progress**. The target still lacks the Android TestNetwork TUN/session implementation and tethering upstream preference/verification. No Hotspot runtime or APK is claimed.
