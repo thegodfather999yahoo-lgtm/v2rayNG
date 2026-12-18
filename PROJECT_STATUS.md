@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `aba535d1d56d0e9532c7fbafb22458f41ae7c252`
+- Current recorded branch HEAD before this log update: `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The AAR workflow is running; NDK installation is in progress, and no AAR build result is claimed yet. Project record commit: `86369918a82370820921c9b3f8667ab8f0e9062b`; engineering-notes commit: `aba535d1d56d0e9532c7fbafb22458f41ae7c252`.
+- Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The Android gomobile AAR workflow completed successfully in run `50349713911`; the arm64+arm AAR artifact `shizzi-datapath-android-aar` (7,966,496 bytes) was uploaded. The AAR is not yet wired into the app's Gradle build or Kotlin service.
 
 ---
 
@@ -111,7 +111,7 @@ The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428
 - Added `ipv4_only_test.go`, which exercises the shared production protocol-stack factory and asserts IPv4 routing exists while IPv6 routing is unavailable.
 - Added `.github/workflows/hotspot-datapath.yml` to run `go test ./... -count=1` and `go vet ./...` with Go 1.26.3. GitHub Actions run `50323425055` completed successfully on commit `e06c52d7099bf7debed791f151a973813e22af28`; both the test and vet steps reported `success`.
 - Added `.github/workflows/hotspot-aar.yml` to compile the vendored datapath into a gomobile AAR for `android/arm64` and `android/arm`, then upload it as a 14-day Actions artifact. Workflow commit: `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. Run `50349713911` is in progress; NDK installation is running, and gomobile/AAR steps are pending. Do not claim the AAR has built until the run completes successfully.
-- Still not implemented: gomobile AAR Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. Go unit tests and `go vet` are now confirmed passing; no successful AAR build, Gradle build, APK build, or physical-device test has been confirmed.
+- Still not implemented: gomobile AAR Gradle integration, Kotlin Shizuku UserService/session lifecycle, Hotspot UI, or end-to-end VPN tether routing. Go unit tests and `go vet` are confirmed passing; gomobile AAR generation is now confirmed passing. No Gradle build, APK build, or physical-device test has been confirmed.
 - Updated `HOTSPOT_INTEGRATION_NOTES.md` to reflect the new source-level datapath work and avoid stale statements that no Go datapath source exists.
 - The UI-scoped `AGENTS.md` referenced by the root guide is absent from the current branch tree; root `AGENTS.md` was read and followed.
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest` — no Gradle checkout/runtime is available through the connected GitHub file operations.
