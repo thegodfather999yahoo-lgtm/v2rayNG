@@ -46,6 +46,7 @@ internal class VpnHotspotEngine(private val context: Context) {
     private var state = "IDLE"
     private var detail = "not started"
     private var boundVpnHandle = 0L
+    private var preferTestNetworksEnabled = false
     private var watcher: Thread? = null
 
     @Synchronized
@@ -114,8 +115,9 @@ internal class VpnHotspotEngine(private val context: Context) {
                 datapath?.setNetwork(0L)
                 detail += "; downstream shutdown unconfirmed, protected TestNetwork retained"
                 startCleanupRetry()
-            } else {
-                releaseResources()
+            } else if (!releaseResources()) {
+                detail += "; resource cleanup incomplete, retrying safely"
+                startCleanupRetry()
             }
             isRunning = false
             return status()
@@ -144,9 +146,14 @@ internal class VpnHotspotEngine(private val context: Context) {
             return status()
         }
 
-        releaseResources()
+        if (!releaseResources()) {
+            state = "ERROR"
+            detail = "Wi-Fi downstream is down, but protected network cleanup is incomplete; retrying"
+            startCleanupRetry()
+            return status()
+        }
         state = "IDLE"
-        detail = "stopped; Wi-Fi downstream confirmed down"
+        detail = "stopped; Wi-Fi downstream and protected resources released"
         return status()
     }
 
@@ -270,6 +277,7 @@ internal class VpnHotspotEngine(private val context: Context) {
             Boolean::class.javaPrimitiveType,
         )
         method.invoke(manager, prefer)
+        preferTestNetworksEnabled = prefer
     }
 
     private fun stopWifiTethering() {
@@ -366,9 +374,9 @@ internal class VpnHotspotEngine(private val context: Context) {
                         detail = "VPN lost or replaced; shutting down Hotspot"
                         isRunning = false
                         stopDownstreamAndConfirm()
-                        if (!downstreamMayBeUp) {
-                            releaseResources()
-                        } else {
+                        if (!downstreamMayBeUp && !releaseResources()) {
+                            startCleanupRetry()
+                        } else if (downstreamMayBeUp) {
                             startCleanupRetry()
                         }
                     }
@@ -386,17 +394,20 @@ internal class VpnHotspotEngine(private val context: Context) {
         if (previous?.isAlive == true && previous !== Thread.currentThread()) return
         watcher = null
         watcher = Thread({
-            while (downstreamMayBeUp) {
+            while (!Thread.currentThread().isInterrupted) {
                 try {
                     Thread.sleep(CLEANUP_RETRY_MS)
                 } catch (_: InterruptedException) {
                     return@Thread
                 }
                 synchronized(this) {
-                    if (stopDownstreamAndConfirm()) {
-                        releaseResources()
+                    if (downstreamMayBeUp && !stopDownstreamAndConfirm()) {
+                        return@synchronized
+                    }
+                    if (!downstreamMayBeUp && releaseResources()) {
                         state = "ERROR"
-                        detail = "VPN path stopped; downstream cleanup completed"
+                        detail = "VPN path stopped; protected resource cleanup completed"
+                        return@Thread
                     }
                 }
             }
@@ -414,38 +425,69 @@ internal class VpnHotspotEngine(private val context: Context) {
         }
     }
 
-    private fun releaseResources() {
-        runCatching { setPreferTestNetworks(false) }
-            .onFailure { Log.e(TAG, "Could not clear test-network preference", it) }
-
-        keepAlive?.let { callback ->
-            runCatching { connectivity.unregisterNetworkCallback(callback) }
-                .onFailure { Log.e(TAG, "TestNetwork keep-alive unregister failed", it) }
+    /**
+     * Release in dependency order and retain ownership of anything whose cleanup failed.
+     * The retry worker can then retry the exact resource instead of losing its handle.
+     */
+    private fun releaseResources(): Boolean {
+        try {
+            datapath?.stop()
+            datapath = null
+        } catch (failure: Throwable) {
+            Log.e(TAG, "Datapath stop failed; retaining TUN/TestNetwork ownership", failure)
+            return false
         }
-        keepAlive = null
-
-        runCatching { datapath?.stop() }
-            .onFailure { Log.e(TAG, "Datapath stop failed", it) }
-        datapath = null
 
         val network = testNetwork
         if (network != null) {
-            runCatching {
+            try {
                 val manager = testNetworkManager ?: error("TestNetworkManager unavailable")
                 val owner = testNetworkManagerClass ?: error("TestNetworkManager class unavailable")
                 owner.getMethod("teardownTestNetwork", Network::class.java).invoke(manager, network)
-            }.onFailure { Log.e(TAG, "TestNetwork teardown failed", it) }
+                testNetwork = null
+            } catch (failure: Throwable) {
+                Log.e(TAG, "TestNetwork teardown failed; retaining protected resources", failure)
+                return false
+            }
         }
-        testNetwork = null
-        runCatching { tunDescriptor?.close() }
-            .onFailure { Log.e(TAG, "TUN descriptor close failed", it) }
-        tunDescriptor = null
+
+        keepAlive?.let { callback ->
+            try {
+                connectivity.unregisterNetworkCallback(callback)
+                keepAlive = null
+            } catch (_: IllegalArgumentException) {
+                // Android reports this when the callback was already unregistered.
+                keepAlive = null
+            } catch (failure: Throwable) {
+                Log.e(TAG, "TestNetwork keep-alive unregister failed", failure)
+                return false
+            }
+        }
+
+        try {
+            tunDescriptor?.close()
+            tunDescriptor = null
+        } catch (failure: Throwable) {
+            Log.e(TAG, "TUN descriptor close failed", failure)
+            return false
+        }
+
         tunInterface = null
         lifetimeToken = null
         interfaceName = null
         boundVpnHandle = 0L
         downstreamMayBeUp = false
         isRunning = false
+
+        if (preferTestNetworksEnabled) {
+            try {
+                setPreferTestNetworks(false)
+            } catch (failure: Throwable) {
+                Log.e(TAG, "Could not clear test-network preference; retrying", failure)
+                return false
+            }
+        }
+        return true
     }
 
     private fun isPlatformSupported(): Boolean = runCatching {
@@ -463,7 +505,8 @@ internal class VpnHotspotEngine(private val context: Context) {
     }.getOrDefault(false)
 
     private fun hasOwnedResources(): Boolean =
-        tunInterface != null || tunDescriptor != null || testNetwork != null || datapath != null
+        tunInterface != null || lifetimeToken != null || tunDescriptor != null ||
+            testNetwork != null || keepAlive != null || datapath != null || preferTestNetworksEnabled
 
     companion object {
         private const val TAG = "ShizziVpnHotspot"
