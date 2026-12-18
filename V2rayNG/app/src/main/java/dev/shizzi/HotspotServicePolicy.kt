@@ -67,6 +67,9 @@ internal object HotspotServicePolicy {
     fun isSoleUpstream(expected: String, observed: List<String>): Boolean =
         observed.size == 1 && observed.single() == expected
 
+    fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
+        downstreamMayBeUp || !resourcesReleased
+
     fun stop(): HelperSessionStatus =
         HelperSessionStatus(HelperSessionState.IDLE, "stopped")
 }
