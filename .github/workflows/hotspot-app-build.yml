@@ -100,7 +100,7 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod 755 gradlew
-          ./gradlew :app:assemblePlaystoreDebug -PNDK_VERSION="$APP_NDK_VERSION" -PABI_FILTERS="arm64-v8a;armeabi-v7a"
+          ./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:assemblePlaystoreDebug -PNDK_VERSION="$APP_NDK_VERSION" -PABI_FILTERS="arm64-v8a;armeabi-v7a"
 
       - name: Verify native libraries in APKs
         run: |
