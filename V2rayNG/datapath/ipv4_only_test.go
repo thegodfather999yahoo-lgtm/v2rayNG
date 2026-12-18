@@ -8,6 +8,7 @@ import (
 	"gvisor.dev/gvisor/pkg/tcpip/link/channel"
 	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
 	"gvisor.dev/gvisor/pkg/tcpip/network/ipv6"
+	"gvisor.dev/gvisor/pkg/tcpip/stack"
 )
 
 func TestDatapathRegistersIPv4Only(t *testing.T) {
@@ -16,6 +17,12 @@ func TestDatapathRegistersIPv4Only(t *testing.T) {
 
 	if err := netStack.CreateNIC(nicID, channel.New(8, 1500, "")); err != nil {
 		t.Fatalf("CreateNIC: %v", err)
+	}
+	if err := netStack.AddProtocolAddress(nicID, tcpip.ProtocolAddress{
+		Protocol: ipv4.ProtocolNumber,
+		AddressWithPrefix: tcpip.AddrFrom4([4]byte{192, 0, 2, 2}).WithPrefix(),
+	}, stack.AddressProperties{}); err != nil {
+		t.Fatalf("Add IPv4 address: %v", err)
 	}
 	netStack.SetRouteTable([]tcpip.Route{
 		{Destination: header.IPv4EmptySubnet, NIC: nicID},
