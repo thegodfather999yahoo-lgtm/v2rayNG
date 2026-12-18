@@ -3,6 +3,10 @@ package com.v2ray.ang.hotspot
 import dev.shizzi.HelperSessionState
 import dev.shizzi.HotspotServicePolicy
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class HotspotServicePolicyTest {
@@ -14,6 +18,31 @@ class HotspotServicePolicyTest {
             "Hotspot engine is not attached; refusing to start without VPN routing.",
             result.detail,
         )
+    }
+
+    @Test
+    fun onlyVpnRequiredWifiModeCanStart() {
+        assertNull(HotspotServicePolicy.startProblem("ALWAYS", "OFF", true))
+        assertNotNull(HotspotServicePolicy.startProblem("AUTO", "OFF", true))
+        assertNotNull(HotspotServicePolicy.startProblem("NEVER", "OFF", true))
+        assertNotNull(HotspotServicePolicy.startProblem("ALWAYS", "ON", true))
+        assertNotNull(HotspotServicePolicy.startProblem("ALWAYS", "OFF", false))
+    }
+
+    @Test
+    fun dnsAcceptsIpv4LiteralAndRejectsIpv6OrInvalidAddress() {
+        assertEquals("1.1.1.1", HotspotServicePolicy.parseIpv4Literal("1.1.1.1")?.hostAddress)
+        assertNull(HotspotServicePolicy.parseIpv4Literal("2001:4860:4860::8888"))
+        assertNull(HotspotServicePolicy.parseIpv4Literal("256.1.1.1"))
+        assertNull(HotspotServicePolicy.parseIpv4Literal("dns.example"))
+    }
+
+    @Test
+    fun upstreamMustBeExactlyTheOwnedTestNetwork() {
+        assertTrue(HotspotServicePolicy.isSoleUpstream("testtun0", listOf("testtun0")))
+        assertFalse(HotspotServicePolicy.isSoleUpstream("testtun0", listOf("wlan0")))
+        assertFalse(HotspotServicePolicy.isSoleUpstream("testtun0", listOf("testtun0", "rmnet0")))
+        assertFalse(HotspotServicePolicy.isSoleUpstream("testtun0", emptyList()))
     }
 
     @Test
