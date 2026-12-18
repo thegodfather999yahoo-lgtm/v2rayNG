@@ -400,3 +400,10 @@ The first protected-engine packaging attempt (run `50371315489`) stopped at Kotl
 ### Follow-up CI progress — run 50373406742
 
 The new build for commit `9b7a48406875789a2ea4800e4fc210b961f7f8af` passed SDK/NDK setup, HEV native compilation, Go/gomobile setup, and combined Xray + Shizzi AAR generation. The Gradle test/compile/lint/assemble step was still running at the latest check; APK archive verification and artifact upload had not started. Do not treat this as a successful APK build until those steps finish.
+
+
+## Shizuku binder publication race fix (2026-12-18)
+
+The UserService connection callback now calls a synchronized `attachRemote` operation. The operation installs the binder death recipient and publishes the service proxy while holding the same `TetherClient` monitor used by the death callback. This closes the interleaving where death could clear `remote == null` after recipient registration and the connection callback could subsequently publish a dead proxy. Commit: `467de6933ccd382ed3279c0c0e015ee9ed75560a`.
+
+Not yet verified by a new Play Store debug Gradle run or on a device. Timeout/unbind stale-callback ordering remains a separate open lifecycle issue.
