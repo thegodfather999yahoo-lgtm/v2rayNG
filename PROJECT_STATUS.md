@@ -266,3 +266,12 @@ For every continuation:
 - Upstream `TetherSession.kt` currently constructs IPv4 and IPv6 TUN addressing and DNS behavior. The user explicitly excluded IPv6; the Android session layer must be deliberately reduced to IPv4-only as well as the Go datapath before any service port is accepted.
 - Integration decision: port the minimal Wi-Fi hotspot path and required lifecycle/dependencies only; do not copy unrelated wired/USB/Ethernet, automation, tile, diagnostics, or settings features as though they were requested. Preserve Shizuku as the helper dependency and retain v2rayNG/Xray as the app/core.
 - This was a source audit only. No Kotlin service, AIDL implementation, manifest service, or Hotspot UI was added in this step.
+
+
+## Validation run 50357188268 progress snapshot (2026-12-18)
+
+- Run: https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50357188268
+- Head commit: `983f962a98b1c45e784c0e54ddefa5f7f5149d60`.
+- Latest observed run state: `in_progress`; Android SDK setup and NDK installation completed successfully; `Build HEV native libraries` was in progress. Java, Go, gomobile, combined AAR, Gradle APK assembly, ZIP verification, and artifact upload had not started yet. No artifacts existed at this snapshot.
+- The UI directory instruction file `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent (404) even though root AGENTS references it; do not make UI changes until the repository instruction gap is resolved or the applicable instruction is obtained.
+- Current app module already declares Shizuku API/provider and HiddenApiBypass dependencies, and compiles AIDL. The copied `ITetherService.aidl` is still only a contract, not an implementation.
