@@ -208,3 +208,11 @@ For every continuation:
 - Audited upstream Shizzi's key session sources. Its current `TetherSession` still provisions both IPv4 and IPv6 TUN addresses, defines IPv6 DNS defaults, and uses an IPv6 TUN constant; `SessionDns` accepts IPv6 DNS addresses. These files must be deliberately adapted to IPv4-only before importing the service/session layer. The embedded Go datapath already registers IPv4 only, but that alone does not make the Kotlin session IPv4-only.
 - Shizzi's service also depends on a substantial set of session, watchdog, network inspection, tethering, and permission classes; do not copy only `TetherService.kt` and claim integration. The AIDL interface already present in this repository is a groundwork copy, not a running Shizuku service.
 - No production Kotlin files were changed in this audit. No Hotspot runtime feature is claimed complete.
+
+
+## Combined AAR linker failure and targeted compatibility retry (2026-12-18)
+
+- Run [50352977978](https://github.com/thegodfather999yahoo-lgtm/v2rayNG/actions/runs/50352977978) completed with failure at the single combined gomobile AAR step. Exact linker error: `link: github.com/wlynxg/anet: invalid reference to net.zoneCache`. HEV native libraries, Java, Go, and gomobile installation all passed; Gradle APK assembly and APK verification were skipped. No artifact was uploaded.
+- Root cause identified in upstream `github.com/wlynxg/anet v0.0.5` Android source: it declares `//go:linkname zoneCache net.zoneCache` and accesses Go's private IPv6 zone cache. AndroidLibXrayLite's module currently requires Go 1.27 and depends indirectly on anet v0.0.5, so downgrading the toolchain below the module's declared Go version is not a valid fix.
+- Targeted retry: invoke only the combined gomobile bind with `GOFLAGS="-ldflags=-checklinkname=0"`. This preserves the dependency's existing linkname behavior while bypassing Go 1.27's linker check for this one native bind step; it does not remove Xray or modify the Go source. This is a compatibility workaround, not a long-term upstream fix, and must be validated by the resulting AAR and APK checks.
+- Workflow edit is committed separately; inspect the next Actions run before claiming success. No APK or runtime feature is verified yet.
