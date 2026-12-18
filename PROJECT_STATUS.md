@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `104e91f8d9f3aab27c6002df797bae62c47f4604`
+- Current recorded branch HEAD before this log update: `4f1ab4969a5df0903c958536c2a9a10d50f2dd05`
 - Status: **In progress — not release-ready; no verified APK yet.**
 - Last updated: 2026-12-18
-- Latest continuation: refined group tabs and corrected remaining dark-theme accent colors; see commits `e8a9efa2fb28279e28564524cbbdefe0dbf36778` and `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`.
+- Latest continuation: refined group tabs/dark theme and documented the actual Shizzi engine, Go datapath, API, and CI integration requirements. See `e8a9efa2fb28279e28564524cbbdefe0dbf36778`, `fc6a3106a527c0ec84ebba9e55d08c0dc06154e5`, and `HOTSPOT_INTEGRATION_NOTES.md` commit `4f1ab4969a5df0903c958536c2a9a10d50f2dd05`.
 
 ---
 
@@ -86,6 +86,15 @@ Compared with commit `5ddaa0775fef3c0748a4d8ba21e1744aa4c6b805`, the latest reco
 The current recorded UI head before this continuation was `a23e4fb9bbb9a775fb428ec05381882df9376045`; latest source commits are recorded above.
 
 ---
+
+## 4. Latest upstream integration findings
+
+- Inspected the actual Shizzi upstream engine/service, AIDL, session resources, VPN upstream tracking, and Go module. Full technical findings and safe integration sequence are in [HOTSPOT_INTEGRATION_NOTES.md](HOTSPOT_INTEGRATION_NOTES.md).
+- Confirmed the target AIDL method signatures/transaction IDs match the inspected upstream interface. This is only an interface contract; the target still lacks the UserService implementation, session engine, Go datapath AAR, and Shizuku binding client.
+- Upstream Go module requires Go 1.26.3 + gomobile and a gomobile AAR; target CI does not currently provision this toolchain.
+- Upstream requires Android API 30+ and Shizuku 13.6.0+. The target app's lower minSdk means explicit API gating is mandatory.
+- Upstream source includes dual-stack IPv4/IPv6 behavior; user has excluded IPv6 from scope. Do not copy upstream network setup wholesale without isolating the requested IPv4-only behavior.
+- Shizzi warns split tunneling/per-app proxy can prevent correct VPN detection. Hotspot cannot be marked active until the actual VPN-backed test-network upstream is verified.
 
 ## 4. Validation log
 
