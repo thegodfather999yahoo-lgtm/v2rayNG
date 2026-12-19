@@ -649,3 +649,7 @@ The earlier six-task table and the earlier statement that the UI/service were st
 
 ### Audit caution
 The implementation is source-present, not device-verified. A source-level inspection is not proof of safe tethering on MIUI. In particular, the Android engine relies on hidden/system APIs and `dumpsys tethering` output parsing; OEM differences can prevent startup or reliable state detection. Keep fail-closed behavior and do not claim release readiness until the checks above pass.
+
+
+### CI log clarification
+Inspection of failed run `50387427318` confirms the native HEV build, combined Xray + Shizzi AAR build, unit-test task, and `:app:assemblePlaystoreDebug` all completed successfully on its older commit. The job then failed at `:app:lintPlaystoreDebug` because the older source called the API-26 timed `Process.waitFor` while minSdk is 24. This is a historical result only; it does not certify the newer source. The current source uses a bounded polling implementation, but still needs a fresh CI run to validate that fix.
