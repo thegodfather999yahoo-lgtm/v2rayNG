@@ -68,6 +68,27 @@ class HotspotServicePolicyTest {
     }
 
     @Test
+    fun tetheringParserIgnoresUnrelatedInterfaceMentionsAndAcceptsIndentedHints() {
+        val output = """
+                unrelated interface: wlan0
+                  CURRENT UPSTREAM: testtun12
+                other upstream-looking text: rmnet0
+            """.trimIndent()
+
+        assertEquals(listOf("testtun12"), HotspotServicePolicy.parseUpstreams(output))
+        assertFalse(
+            HotspotServicePolicy.hasWifiDownstream(
+                "wlan0 - AvailableState - idle\nrmnet0 - TetheredState - serving",
+            ),
+        )
+        assertTrue(
+            HotspotServicePolicy.hasWifiDownstream(
+                "  wlan1 - TetheredState - serving",
+            ),
+        )
+    }
+
+    @Test
     fun extractsUpstreamInterfacesFromTetheringOutput() {
         val output = """
             Current upstream interface(s): testtun0
