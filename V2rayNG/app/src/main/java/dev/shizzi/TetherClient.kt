@@ -29,7 +29,7 @@ class TetherClient(context: Context) {
     private val args = Shizuku.UserServiceArgs(
         ComponentName(appContext.packageName, TetherService::class.java.name),
     )
-        .daemon(false)
+        .daemon(true)
         .tag(SERVICE_TAG)
         .processNameSuffix("hotspot")
         .debuggable(BuildConfig.DEBUG)
