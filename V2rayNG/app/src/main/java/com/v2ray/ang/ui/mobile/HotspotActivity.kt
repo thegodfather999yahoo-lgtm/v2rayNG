@@ -50,7 +50,10 @@ class HotspotActivity : BaseComponentActivity() {
             }
         }
         stateObserver = ShizukuStateObserver(this) { state ->
-            runOnUiThread { shizukuState = state }
+            runOnUiThread {
+                shizukuState = state
+                if (state is ShizukuState.Ready) refreshStatus()
+            }
         }
         stateObserver.start()
         refreshStatus()
