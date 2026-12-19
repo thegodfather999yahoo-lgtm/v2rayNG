@@ -357,8 +357,22 @@ internal class VpnHotspotEngine(private val context: Context) {
             process.inputStream.bufferedReader().use { it.readText() }
         }
         Thread(output, "shizzi-dumpsys-reader").apply { isDaemon = true; start() }
-        if (!process.waitFor(DUMPSYS_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+        val deadline = System.nanoTime() +
+            TimeUnit.MILLISECONDS.toNanos(DUMPSYS_TIMEOUT_MS)
+        var exited = false
+        while (System.nanoTime() < deadline) {
+            try {
+                process.exitValue()
+                exited = true
+                break
+            } catch (_: IllegalThreadStateException) {
+                Thread.sleep(50)
+            }
+        }
+        if (!exited) {
             process.destroyForcibly()
+            // waitFor() without a timeout is available on the app's full minSdk range.
+            runCatching { process.waitFor() }
             return null
         }
         if (process.exitValue() != 0) return null
