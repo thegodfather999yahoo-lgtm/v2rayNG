@@ -508,3 +508,12 @@ Unregister now marks the monitor inactive and cancels pending handover work whil
 - Run `50386246917` passed native HEV/AAR creation, Kotlin compilation, unit tests, and APK assembly, but Lint failed because `NetworkRequest.Builder.clearCapabilities()` requires API 30.
 - Added an explicit `SDK_INT < R` early-exit guard directly inside `requestTestNetworkKeepAlive()` before calling the API. Commit: `51cce13b748c0ac9cb55151e8996e6af853bacdb`.
 - Awaiting exact-commit Lint, APK verification, and artifact upload.
+
+
+## Embedded Hotspot UI and service wiring — 2026-12-19
+
+- Added `HotspotActivity` as an in-app control screen and a primary drawer entry. It requests Shizuku authorization, observes permission/binder state, binds to the helper, displays JSON status, accepts optional IPv4 DNS servers, and provides start/stop/refresh controls.
+- `TetherClient` now binds the helper as a Shizuku daemon so navigating away from the screen does not tear down an active hotspot. The helper's contract version is 2 to force Shizuku to refresh its loaded implementation after app update.
+- The helper's reserved destroy method attempts engine shutdown and exits only if the resulting state is IDLE. If cleanup is not confirmed, it deliberately remains alive so the engine's protected cleanup retry can continue.
+- The feature remains VPN-required; the helper refuses to start without an active VPN and the existing watchdog shuts down the downstream if the VPN network changes.
+- Verification status: source wiring and existing JVM policy tests are present, but no current-HEAD Android CI run or physical-device test has completed. The build workflow is currently only on `hotspot-shizzi`, not `master`, so a new workflow run has not been triggered by the branch commits. Do not distribute an APK until exact-HEAD CI and device tests pass.
