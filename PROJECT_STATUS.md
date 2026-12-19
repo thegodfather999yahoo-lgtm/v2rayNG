@@ -610,3 +610,11 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - ARM64 workflow `50386246917` built HEV and the combined Xray + Shizzi AAR, passed Kotlin compilation and unit tests, and assembled the APK. Lint then failed on `NetworkRequest.Builder.clearCapabilities()` because that method requires API 30 while the app minSdk is 24. APK verification/upload were skipped.
 - Added an explicit Android 11 (API 30) early-exit guard inside `requestTestNetworkKeepAlive()` before the call. The engine is already gated to Android 12+ for hotspot start. Commit: `51cce13b748c0ac9cb55151e8996e6af853bacdb`.
 - A fresh workflow run is required. No verified APK artifact exists yet.
+
+
+### Android API 24 process-timeout lint correction — 2026-12-19
+
+- Previous ARM64 packaging run 50387427318 passed HEV native compilation, combined Xray + Shizzi AAR generation, Kotlin compilation, unit tests, and APK assembly, but failed at lint because `Process.waitFor(timeout, unit)` requires API 26 while minSdk is 24.
+- Replaced the timed wait with a bounded monotonic-time polling loop using `exitValue()`, followed by the API-24-compatible no-argument `waitFor()` only after forcibly destroying a timed-out process. This retains a bounded timeout and avoids the API-26 method.
+- Fix commit: 5e3d0558cd9dff1e1967c651606213147caff5fd.
+- A fresh exact-HEAD Android workflow must pass unit tests, Kotlin compilation, lint, APK assembly, and ARM64 native-library verification before an APK can be claimed. No physical POCO X4 GT/MIUI routing test has been performed.
