@@ -62,7 +62,9 @@ class HotspotActivity : BaseComponentActivity() {
     override fun onDestroy() {
         if (::stateObserver.isInitialized) stateObserver.stop()
         tetherClient.onServiceLost = null
-        tetherClient.unbind(remove = false)
+        // Remove an idle helper to avoid keeping a daemon process alive unnecessarily.
+        // Keep a non-idle helper alive so its VPN-loss guard and cleanup retry can finish.
+        tetherClient.unbind(remove = sessionState == "IDLE")
         super.onDestroy()
     }
 
