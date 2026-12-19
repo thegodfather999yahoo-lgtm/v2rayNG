@@ -138,6 +138,9 @@
         <activity
             android:name=".ui.mobile.SettingsActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.mobile.HotspotActivity"
+            android:exported="false" />
 
         <activity
             android:name=".ui.tv.settings.TvSettingsActivity"
