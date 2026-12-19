@@ -627,3 +627,25 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - Task 4 (test/build): source-level test coverage already exists for the pure routing policy, IPv4-only DNS parsing, single TestNetwork upstream, downstream detection, and cleanup retry decisions. No fresh Android workflow run is visible for the current branch HEAD. The app-build workflow exists on `hotspot-shizzi` but not on the repository default branch `master`; GitHub Actions has therefore not produced a new run for these commits. No APK artifact is claimed.
 - Still required: run the Android unit tests, Kotlin compilation, lint, ARM64 APK assembly and native-library verification on the exact current HEAD; then test Shizuku authorization, VPN-routed client traffic, stop behavior, VPN-loss teardown, and MIUI hidden-API compatibility on the physical POCO X4 GT.
 - Current branch head at this note: pending final verification after documentation commit.
+
+
+## Continuation audit — 2026-12-19 (supersedes stale checklist above)
+
+The earlier six-task table and the earlier statement that the UI/service were still pending are historical and are no longer the current status. The current branch HEAD inspected for this audit is `63837185cbbba83df4c62790d171c099f2283d75`.
+
+### Current source state verified
+- Shizuku gate/state observer, UserService AIDL implementation, binding client, HotspotActivity, VPN/TestNetwork engine, Go datapath, and JVM unit tests are present on `hotspot-shizzi`.
+- The Go datapath's production stack registers IPv4, TCP, UDP, and ICMPv4 only. IPv6 remains out of scope.
+- The app build workflow is enabled and has a `workflow_dispatch` trigger. It targets Play Store debug, minSdk 24, and ARM64-only (`arm64-v8a`), and checks for the Go JNI and HEV native libraries before uploading an APK.
+- The latest branch HEAD has no associated push workflow run. The most recent app packaging run visible in Actions is older (run `50387427318`, commit `51cce13b748c0ac9cb55151e8996e6af853bacdb`) and failed. Its API 24 `Process.waitFor(timeout, unit)` issue was corrected in the later source, but that correction has not yet been validated by a new run on current HEAD.
+- Historical APK/AAR artifacts exist, but none proves that the current HEAD builds successfully.
+
+### Remaining blockers — do not mark complete
+1. Trigger and pass the app packaging workflow on the current HEAD; confirm the uploaded APK artifact belongs to that exact commit.
+2. Run and record the full Go tests/vet and Android unit tests, Kotlin compilation, lint, and APK packaging on current HEAD.
+3. Install on the POCO X4 GT / MIUI and test Shizuku permission, start/stop, Wi-Fi downstream selection, client internet, DNS, VPN replacement/loss, app/process death, and cleanup retry.
+4. Verify from a connected client that traffic is carried by the VPN and that loss of VPN does not fall back to the physical network.
+5. Regression-test existing v2rayNG Xray profiles, subscriptions, DNS, routing, import/export, and settings. Do not remove Xray or the existing DNS feature.
+
+### Audit caution
+The implementation is source-present, not device-verified. A source-level inspection is not proof of safe tethering on MIUI. In particular, the Android engine relies on hidden/system APIs and `dumpsys tethering` output parsing; OEM differences can prevent startup or reliable state detection. Keep fail-closed behavior and do not claim release readiness until the checks above pass.
