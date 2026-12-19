@@ -607,4 +607,19 @@
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
+
+    <!-- Embedded Shizuku VPN hotspot -->
+    <string name="hotspot_title">نقطة اتصال عبر VPN</string>
+    <string name="hotspot_description">شارك اتصال v2rayNG VPN الفعّال مع الأجهزة المتصلة بنقطة اتصال Wi-Fi.</string>
+    <string name="hotspot_shizuku_state">حالة Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">منح صلاحية Shizuku</string>
+    <string name="hotspot_vpn_required">شغّل VPN في v2rayNG أولاً. لن تبدأ نقطة الاتصال دون وجود VPN فعّال.</string>
+    <string name="hotspot_dns_label">DNS للأجهزة المتصلة (اختياري)</string>
+    <string name="hotspot_dns_hint">عناوين IPv4 فقط؛ افصل بين عدة خوادم بفواصل. اتركه فارغاً لاستخدام DNS الخاص بالـ VPN.</string>
+    <string name="hotspot_status">حالة نقطة الاتصال: %1$s</string>
+    <string name="hotspot_start">تشغيل نقطة اتصال VPN</string>
+    <string name="hotspot_stop">إيقاف نقطة الاتصال</string>
+    <string name="hotspot_refresh">تحديث الحالة</string>
+    <string name="hotspot_safety_note">عند انقطاع VPN أو تغيّره، توقف الخدمة نقطة اتصال Wi-Fi. وإذا تعذر التأكد من إيقافها، تحتفظ بموارد التوجيه المحمية لمنع الرجوع إلى الإنترنت العادي.</string>
+
 </resources>
