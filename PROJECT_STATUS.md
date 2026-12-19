@@ -664,3 +664,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - No current-HEAD APK artifact, physical POCO X4 GT/MIUI test, tethered-client traffic capture, DNS validation, VPN-loss no-leak test, or full regression test of existing v2rayNG features is established by this audit.
 - Preserve Xray and the existing DNS feature. IPv6 remains explicitly out of scope. ARM32 remains excluded from the current ARM64-only packaging workflow per the user's prior instruction.
 - Next work: obtain a fresh CI run on this exact HEAD (workflow dispatch through GitHub UI if connector dispatch remains unavailable), inspect any failures and fix them; then perform device-level Shizuku/hotspot/VPN-loss testing and existing-feature regression checks. Until then the project is source-integrated but not release-verified.
+
+### CI trigger coverage improvement — 2026-12-19
+
+- Updated `.github/workflows/hotspot-app-build.yml` so changes to `PROJECT_STATUS.md` and `HOTSPOT_INTEGRATION_NOTES.md` also trigger the existing ARM64 packaging workflow. This makes future documented project-state changes automatically request a fresh validation run instead of silently leaving the build untested.
+- Workflow change commit: `de4b19938a353031790ae33fd694ae09e917f611`.
+- The branch ref was verified at this commit. An immediate exact-commit Actions query returned no run yet; do not treat the workflow as executed until GitHub reports a run and its result.
+- No source behavior, Xray, DNS, IPv6 scope, or ABI policy was changed by this CI trigger update.
