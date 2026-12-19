@@ -91,9 +91,17 @@ class TetherService : ITetherService.Stub() {
             }
 
     override fun destroy() {
-        runCatching { stop() }
+        val finalStatus = runCatching { stop() }
             .onFailure { Log.e(TAG, "destroy: helper stop failed", it) }
-        Log.i(TAG, "Shizuku UserService destroyed")
+            .getOrNull()
+        val safelyStopped = runCatching {
+            finalStatus != null && JSONObject(finalStatus).optString("state") == "IDLE"
+        }.getOrDefault(false)
+        Log.i(TAG, "Shizuku UserService destroy requested; safelyStopped=$safelyStopped")
+        // Shizuku requires the reserved destroy transaction to terminate a removed
+        // UserService. Never exit while the engine still owns a downstream or protected
+        // TestNetwork: its cleanup retry must remain alive to avoid a physical-network leak.
+        if (safelyStopped) System.exit(0)
     }
 
     private fun errorStatus(detail: String): String = JSONObject().apply {
@@ -105,7 +113,7 @@ class TetherService : ITetherService.Stub() {
     }.toString()
 
     companion object {
-        const val CONTRACT_VERSION = 1
+        const val CONTRACT_VERSION = 2
         private const val TAG = "ShizziTetherService"
         private const val SHELL_PACKAGE = "com.android.shell"
 
