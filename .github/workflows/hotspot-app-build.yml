@@ -11,6 +11,8 @@ on:
       - ".github/workflows/hotspot-app-build.yml"
       - "compile-hevtun.sh"
       - ".gitmodules"
+      - "PROJECT_STATUS.md"
+      - "HOTSPOT_INTEGRATION_NOTES.md"
       # Keep app packaging validation tied to source and workflow changes.
 
 permissions:
