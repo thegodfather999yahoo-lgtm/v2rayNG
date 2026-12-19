@@ -679,3 +679,13 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The new tests assert that an unrelated `wlan0` mention or a non-Wi-Fi tethered interface cannot be mistaken for an active Wi-Fi downstream, and that only interfaces on recognized upstream-hint lines are returned.
 - Test source change commit: `3437f89641ef7004e24e601207ddba963e9a9e08`.
 - These are source-level regression tests only. They have not yet been executed on the current HEAD because the Android CI workflow has not produced a run for the current branch head. No build, lint, or device-test success is claimed.
+
+
+### Exact-HEAD continuation checkpoint — 2026-12-19
+
+- Re-read the live `hotspot-shizzi` branch ref. The current source HEAD at the start of this checkpoint is `4e0eef4ad1d4f4dc33d0d417bbb9223f0e67026f`.
+- The latest parser regression tests are present in `HotspotServicePolicyTest.kt`, committed as `3437f89641ef7004e24e601207ddba963e9a9e08`; the project-status documentation update is `4e0eef4ad1d4f4dc33d0d417bbb9223f0e67026f`.
+- Queried GitHub Actions history after confirming the branch ref. No workflow run is associated with the current HEAD. The latest visible packaging run remains the older failed run `50387427318` on `51cce13b748c0ac9cb55151e8996e6af853bacdb`; its failure was the API-26 timed `Process.waitFor` call, which was corrected later but not yet validated by a fresh exact-HEAD run.
+- The workflow `.github/workflows/hotspot-app-build.yml` has `workflow_dispatch` and a push trigger for relevant paths, including this project status file. The connected GitHub actions exposed in this session do not include a workflow-dispatch operation. This checkpoint commit is therefore intended to use the configured push trigger to request fresh validation; the run must still be observed before any success claim.
+- No current-HEAD APK, physical-device test, connected-client VPN routing proof, DNS proof, or VPN-loss no-leak proof is established. Source presence and historical build steps are not release evidence.
+- Preserve Xray and DNS, keep IPv6 out of scope, and keep the current ARM64-only packaging policy. Do not merge to the default branch or open a pull request.
