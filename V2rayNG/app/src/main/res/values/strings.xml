@@ -600,4 +600,19 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+
+    <!-- Embedded Shizuku VPN hotspot -->
+    <string name="hotspot_title">VPN Hotspot</string>
+    <string name="hotspot_description">Share the phone's active v2rayNG VPN connection with devices connected to this Wi-Fi hotspot.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Grant Shizuku permission</string>
+    <string name="hotspot_vpn_required">Connect v2rayNG VPN first. Hotspot refuses to start without an active VPN.</string>
+    <string name="hotspot_dns_label">Client DNS (optional)</string>
+    <string name="hotspot_dns_hint">IPv4 addresses only; separate multiple DNS servers with commas. Leave empty to use VPN DNS.</string>
+    <string name="hotspot_status">Hotspot state: %1$s</string>
+    <string name="hotspot_start">Start VPN Hotspot</string>
+    <string name="hotspot_stop">Stop Hotspot</string>
+    <string name="hotspot_refresh">Refresh status</string>
+    <string name="hotspot_safety_note">If the VPN disconnects or changes, the helper shuts down the Wi-Fi downstream. If shutdown cannot be verified, protected routing resources are retained to avoid falling back to ordinary internet.</string>
+
 </resources>
