@@ -671,3 +671,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Workflow change commit: `de4b19938a353031790ae33fd694ae09e917f611`.
 - The branch ref was verified at this commit. An immediate exact-commit Actions query returned no run yet; do not treat the workflow as executed until GitHub reports a run and its result.
 - No source behavior, Xray, DNS, IPv6 scope, or ABI policy was changed by this CI trigger update.
+
+
+### Tethering parser regression coverage — 2026-12-19
+
+- Expanded `HotspotServicePolicyTest` with additional parser cases for indented tethering-state lines, case-insensitive/indented upstream hints, and unrelated interface mentions.
+- The new tests assert that an unrelated `wlan0` mention or a non-Wi-Fi tethered interface cannot be mistaken for an active Wi-Fi downstream, and that only interfaces on recognized upstream-hint lines are returned.
+- Test source change commit: `3437f89641ef7004e24e601207ddba963e9a9e08`.
+- These are source-level regression tests only. They have not yet been executed on the current HEAD because the Android CI workflow has not produced a run for the current branch head. No build, lint, or device-test success is claimed.
