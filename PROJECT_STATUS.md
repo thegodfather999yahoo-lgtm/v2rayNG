@@ -618,3 +618,12 @@ The user explicitly requested one comprehensive audit task, not a split task lis
 - Replaced the timed wait with a bounded monotonic-time polling loop using `exitValue()`, followed by the API-24-compatible no-argument `waitFor()` only after forcibly destroying a timed-out process. This retains a bounded timeout and avoids the API-26 method.
 - Fix commit: 5e3d0558cd9dff1e1967c651606213147caff5fd.
 - A fresh exact-HEAD Android workflow must pass unit tests, Kotlin compilation, lint, APK assembly, and ARM64 native-library verification before an APK can be claimed. No physical POCO X4 GT/MIUI routing test has been performed.
+
+
+### Embedded Hotspot tasks 2–4 implementation pass — 2026-12-19
+
+- Task 2 (Shizuku permission/service connection): added the embedded screen's Shizuku state observer, permission request action, binder-loss feedback, and TetherClient start/status/stop operations. The Shizuku UserService now uses daemon mode so leaving the screen does not automatically end an active hotspot. Helper contract version advanced to 2; its destroy transaction exits only after the engine confirms a safe IDLE cleanup, preserving retry cleanup if the downstream cannot be confirmed down.
+- Task 3 (in-app UI): added HotspotActivity, registered it in AndroidManifest, added a primary navigation drawer entry, and added English/Arabic UI strings. The UI exposes Shizuku state, optional IPv4 DNS input, live helper status, start/stop, and refresh. The engine remains VPN-required and fails closed if no active VPN is present.
+- Task 4 (test/build): source-level test coverage already exists for the pure routing policy, IPv4-only DNS parsing, single TestNetwork upstream, downstream detection, and cleanup retry decisions. No fresh Android workflow run is visible for the current branch HEAD. The app-build workflow exists on `hotspot-shizzi` but not on the repository default branch `master`; GitHub Actions has therefore not produced a new run for these commits. No APK artifact is claimed.
+- Still required: run the Android unit tests, Kotlin compilation, lint, ARM64 APK assembly and native-library verification on the exact current HEAD; then test Shizuku authorization, VPN-routed client traffic, stop behavior, VPN-loss teardown, and MIUI hidden-API compatibility on the physical POCO X4 GT.
+- Current branch head at this note: pending final verification after documentation commit.
