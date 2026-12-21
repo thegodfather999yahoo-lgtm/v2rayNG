@@ -520,7 +520,7 @@ internal class VpnHotspotEngine(private val context: Context) {
         val tethering = tetheringManager ?: return@runCatching false
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             ?: return@runCatching false
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        HotspotServicePolicy.isEngineApiSupported(Build.VERSION.SDK_INT) &&
             testNetworkManager != null &&
             testClass.methods.any { it.name == "createTunInterface" } &&
             testClass.methods.any { it.name == "setupTestNetwork" } &&
