@@ -12,6 +12,11 @@ internal data class HelperSessionStatus(
 
 /** Pure fail-closed decisions shared by the Shizuku binder and protected routing engine. */
 internal object HotspotServicePolicy {
+    // TestNetwork and protected tethering APIs used by this engine require Android 12 (API 31).
+    const val MINIMUM_ENGINE_API = 31
+
+    fun isEngineApiSupported(sdkInt: Int): Boolean = sdkInt >= MINIMUM_ENGINE_API
+
     fun start(engineReady: Boolean): HelperSessionStatus =
         if (engineReady) {
             HelperSessionStatus(HelperSessionState.STARTING, "engine accepted start")
