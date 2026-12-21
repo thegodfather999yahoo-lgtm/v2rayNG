@@ -11,6 +11,13 @@ import org.junit.jupiter.api.Test
 
 class HotspotServicePolicyTest {
     @Test
+    fun engineApiSupportMatchesAndroid12Minimum() {
+        assertFalse(HotspotServicePolicy.isEngineApiSupported(30))
+        assertTrue(HotspotServicePolicy.isEngineApiSupported(31))
+        assertTrue(HotspotServicePolicy.isEngineApiSupported(36))
+    }
+
+    @Test
     fun startWithoutRoutingEngineFailsClosed() {
         val result = HotspotServicePolicy.start(engineReady = false)
         assertEquals(HelperSessionState.ERROR, result.state)
