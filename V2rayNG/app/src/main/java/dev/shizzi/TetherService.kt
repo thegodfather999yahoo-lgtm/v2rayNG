@@ -107,7 +107,7 @@ class TetherService : ITetherService.Stub() {
     private fun errorStatus(detail: String): String = JSONObject().apply {
         put("state", "ERROR")
         put("detail", detail)
-        put("engineReady", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        put("engineReady", HotspotServicePolicy.isEngineApiSupported(Build.VERSION.SDK_INT))
         put("logging", loggingEnabled)
         put("contractVersion", CONTRACT_VERSION)
     }.toString()
