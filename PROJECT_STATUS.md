@@ -689,3 +689,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The workflow `.github/workflows/hotspot-app-build.yml` has `workflow_dispatch` and a push trigger for relevant paths, including this project status file. The connected GitHub actions exposed in this session do not include a workflow-dispatch operation. This checkpoint commit is therefore intended to use the configured push trigger to request fresh validation; the run must still be observed before any success claim.
 - No current-HEAD APK, physical-device test, connected-client VPN routing proof, DNS proof, or VPN-loss no-leak proof is established. Source presence and historical build steps are not release evidence.
 - Preserve Xray and DNS, keep IPv6 out of scope, and keep the current ARM64-only packaging policy. Do not merge to the default branch or open a pull request.
+
+## Continuation reliability fix — 2026-12-21
+
+- Re-read the live `hotspot-shizzi` branch and current Hotspot implementation before editing. The branch was at `ae3231c5960cea46ab5493a3ed9b23dc6fbe7537` at the start of this continuation.
+- Found a readiness-reporting inconsistency: `TetherService.errorStatus()` reported `engineReady=true` on Android 10/11 (API 29/30), while the actual protected TestNetwork/tethering engine requires Android 12+ (API 31). This could mislead callers inspecting the helper status after an error.
+- Added the single source of truth `HotspotServicePolicy.MINIMUM_ENGINE_API = 31` and `isEngineApiSupported(sdkInt)`; reused it in both `TetherService.errorStatus()` and `VpnHotspotEngine.isPlatformSupported()`. This aligns the status contract with the real engine gate without changing minSdk 24 or the unsupported-device fail-closed behavior.
+- Added JVM regression coverage asserting API 30 is unsupported and API 31/36 are supported.
+- Commits: policy + tests + service status updates are on the branch; the final shared-gate refactor is `9c2deafc7756c1fe1346367b62903245bd475d52`. Earlier commits in this fix sequence: `eb7f30059798a2e6163ac1c0fcd7af66a3ea28b9`, `c0e9cf1e5b36c60842284d5f652269dcbc328b0e`, and `b45182d9eb8046ba2eb6c3488be869866d003272`.
+- Queried GitHub Actions for the exact current code commit; no push workflow run is visible yet. The JVM test, Android Kotlin compile, lint, ARM64 APK assembly, and native-library verification are therefore **not yet verified** on this HEAD.
+- Not run: `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` — no Gradle execution environment is available through the connected GitHub file operations. Not run: physical POCO X4 GT/MIUI validation — no device execution channel is available.
+- Existing UI scoped guide `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent from the branch (GitHub returned 404); no UI files were changed in this continuation.
+- Preserve Xray and DNS, keep IPv6 out of scope, retain ARM64-only packaging, and do not merge to the default branch or open a pull request.
