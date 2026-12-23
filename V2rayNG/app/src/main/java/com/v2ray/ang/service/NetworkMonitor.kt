@@ -53,36 +53,51 @@ class NetworkMonitor(
             .build()
     }
 
+    private val underlyingCallbackLock = Any()
+    private val handoverCallbackLock = Any()
+    private var upstreamGeneration = 0L
+
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            val previous = synchronized(this@NetworkMonitor) {
+            val change = synchronized(this@NetworkMonitor) {
                 if (!registered) return
-                val old = upstream
+                val previous = upstream
                 upstream = network
-                onUnderlyingNetworksChanged(arrayOf(network))
-                old
+                upstreamGeneration++
+                upstreamGeneration to previous
             }
-            if (previous != null && previous != network) {
+            publishUnderlyingNetworks(change.first, arrayOf(network))
+            if (change.second != null && change.second != network) {
                 scheduleHandover(network)
             }
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            synchronized(this@NetworkMonitor) {
-                if (registered && upstream == network) {
-                    onUnderlyingNetworksChanged(arrayOf(network))
-                }
+            val generation = synchronized(this@NetworkMonitor) {
+                if (!shouldPublishUnderlyingNetworks(registered, upstream, network)) return
+                upstreamGeneration
             }
+            publishUnderlyingNetworks(generation, arrayOf(network))
         }
 
         override fun onLost(network: Network) {
-            synchronized(this@NetworkMonitor) {
+            val generation = synchronized(this@NetworkMonitor) {
                 // During make-before-break, Android may report the old network lost after
                 // the new one is already active. Never clear the new upstream for that stale event.
                 if (!registered || !isCurrentUpstream(upstream, network)) return
                 upstream = null
-                onUnderlyingNetworksChanged(null)
+                ++upstreamGeneration
             }
+            publishUnderlyingNetworks(generation, null)
+        }
+    }
+
+    private fun publishUnderlyingNetworks(generation: Long, networks: Array<Network>?) {
+        synchronized(underlyingCallbackLock) {
+            val isCurrent = synchronized(this) {
+                registered && upstreamGeneration == generation
+            }
+            if (isCurrent) onUnderlyingNetworksChanged(networks)
         }
     }
 
@@ -105,7 +120,8 @@ class NetworkMonitor(
 
     /**
      * Stops watching and drops the tracked state. Safe to call more than once.
-     * The monitor lock also waits for an in-flight handover callback before returning.
+     * Wait for any already-running publication or handover callback after marking this
+     * monitor inactive, so no callback can outlive unregister().
      */
     fun unregister() {
         // Mark inactive under the same lock used by callbacks, then unregister outside
@@ -119,8 +135,14 @@ class NetworkMonitor(
             val wasActive = registered
             registered = false
             upstream = null
+            upstreamGeneration++
             wasActive
         }
+        // Do not wait while holding the state monitor: a callback may need it to
+        // observe registered=false and exit. These independent locks serialize only
+        // externally visible work and are reentrant for callbacks that stop the monitor.
+        synchronized(underlyingCallbackLock) {}
+        synchronized(handoverCallbackLock) {}
         if (!wasRegistered) return
         try {
             connectivity.unregisterNetworkCallback(callback)
@@ -137,9 +159,13 @@ class NetworkMonitor(
         handoverJob = scope.launch {
             try {
                 delay(HANDOVER_DEBOUNCE_MS)
-                synchronized(this@NetworkMonitor) {
-                    if (!registered || upstream != network) return@synchronized
-                    onHandover()
+                synchronized(handoverCallbackLock) {
+                    val isCurrent = synchronized(this@NetworkMonitor) {
+                        shouldHandleHandover(registered, upstream, network)
+                    }
+                    // Run core reload outside the state monitor. reloadCore may
+                    // stop/restart services and call back into this monitor.
+                    if (isCurrent) onHandover()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -151,3 +177,9 @@ class NetworkMonitor(
 }
 
 internal fun <T> isCurrentUpstream(current: T?, lost: T): Boolean = current == lost
+
+internal fun <T> shouldPublishUnderlyingNetworks(registered: Boolean, current: T?, event: T): Boolean =
+    registered && current == event
+
+internal fun <T> shouldHandleHandover(registered: Boolean, current: T?, expected: T): Boolean =
+    registered && current == expected
