@@ -2,6 +2,7 @@ package datapath
 
 import (
 	"testing"
+	"time"
 )
 
 func TestUDPBindingCapacityIsBounded(t *testing.T) {
@@ -71,4 +72,34 @@ func TestTCPFlowLimiterBoundsEstablishedConnections(t *testing.T) {
 		t.Fatal("all TCP slots should be available after release")
 	}
 	limiter.release()
+}
+
+
+func TestTCPFlowLimiterCloseCancelsAndWaitsForActiveFlow(t *testing.T) {
+	limiter := newTCPFlowLimiter(1)
+	if !limiter.tryAcquire() {
+		t.Fatal("TCP slot was rejected")
+	}
+
+	limiter.close()
+	select {
+	case <-limiter.ctx.Done():
+	default:
+		t.Fatal("closing the TCP limiter did not cancel pending dials")
+	}
+	if limiter.tryAcquire() {
+		t.Fatal("TCP flow was accepted after close")
+	}
+
+	waited := make(chan struct{})
+	go func() {
+		limiter.wait()
+		close(waited)
+	}()
+	limiter.release()
+	select {
+	case <-waited:
+	case <-time.After(time.Second):
+		t.Fatal("TCP limiter wait did not finish after flow release")
+	}
 }

@@ -32,6 +32,7 @@ type Session struct {
 	binding *networkBinding
 	ping    *pingForwarder
 	udp     *udpMapper
+	tcp     *tcpFlowLimiter
 }
 
 // Start builds a netstack over tunFD, already open, and attaches it to the TUN.
@@ -44,10 +45,11 @@ func Start(tunFD int, mtu int) (*Session, error) {
 	}
 
 	binding := &networkBinding{}
+	tcpLimiter := newTCPFlowLimiter(maxActiveTCP)
 	udp := installForwarders(netStack, &net.Dialer{
 		Timeout: dialTimeout,
 		Control: binding.control,
-	}, binding.handle.Load)
+	}, binding.handle.Load, tcpLimiter)
 
 	// Echo replies go straight onto the TUN: they are whole IPv4 packets, and
 	// the kernel side routes them back through tethering's NAT like any reply.
@@ -57,7 +59,7 @@ func Start(tunFD int, mtu int) (*Session, error) {
 	})
 	ping.install(netStack)
 
-	return &Session{stack: netStack, binding: binding, ping: ping, udp: udp}, nil
+	return &Session{stack: netStack, binding: binding, ping: ping, udp: udp, tcp: tcpLimiter}, nil
 }
 
 // SetNetwork pins every subsequent dial to a handle from
@@ -84,8 +86,11 @@ func (s *Session) Stop() {
 	if s.stack == nil {
 		return
 	}
-	// Fence ping replies first: they write to the raw TUN fd, which the caller
-	// closes as soon as Stop returns.
+	// Reject new TCP flows and cancel pending handshakes before the stack closes.
+	if s.tcp != nil {
+		s.tcp.close()
+	}
+	// Fence ping replies before the caller closes the raw TUN fd.
 	if s.ping != nil {
 		s.ping.close()
 	}
@@ -94,9 +99,12 @@ func (s *Session) Stop() {
 	}
 	s.stack.Close()
 	if s.udp != nil {
-		// Closing the stack unblocks UDP endpoints; wait until their send and
-		// receive workers release their buffers before reporting Stop complete.
+		// Closing the stack unblocks UDP endpoints; wait for their workers and buffers.
 		s.udp.wait()
+	}
+	if s.tcp != nil {
+		// Closing the stack unblocks TCP relays; wait before returning to the TUN owner.
+		s.tcp.wait()
 	}
 	s.stack = nil
 }

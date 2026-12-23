@@ -834,3 +834,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Handover-triggered core reload now runs outside the state monitor under a separate reentrant handover lock. Unregister marks the monitor inactive first, then waits for in-flight publication/handover callbacks without holding the state lock.
 - Added four JVM policy tests covering stale capabilities, stale handovers, and callbacks after unregister.
 - Source and tests are committed; Android unit tests and runtime handover tests have not run because no exact-head CI run has been produced.
+
+
+### TCP worker shutdown barrier — 2026-12-24
+
+- Extended the per-session TCP flow limiter with a close gate, cancellable dial context, and WaitGroup. The limiter rejects new flows and cancels in-progress handshakes as soon as Session.Stop begins.
+- The Session now closes the gVisor stack before waiting for active TCP relays. Each relay closes both endpoints and waits for both copy goroutines before releasing its slot.
+- Added a test verifying close cancels the dial context, rejects new flows, and Wait returns only after the active flow releases its reservation.
+- This remains source/test code until the exact branch-head Go race suite and Android build run successfully.

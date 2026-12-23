@@ -1,9 +1,11 @@
 package datapath
 
 import (
+	"context"
 	"io"
 	"net"
 	"strconv"
+	"sync"
 	"time"
 
 	"gvisor.dev/gvisor/pkg/tcpip"
@@ -42,8 +44,12 @@ const (
 //
 // network reports the handle dials are pinned to. The returned mapper lets
 // the session retire UDP mappings when that changes.
-func installForwarders(netStack *stack.Stack, dialer *net.Dialer, network func() uint64) *udpMapper {
-	tcpLimiter := newTCPFlowLimiter(maxActiveTCP)
+func installForwarders(
+	netStack *stack.Stack,
+	dialer *net.Dialer,
+	network func() uint64,
+	tcpLimiter *tcpFlowLimiter,
+) *udpMapper {
 	tcpForwarder := tcp.NewForwarder(netStack, defaultRcvWnd, maxInFlightTCP,
 		func(request *tcp.ForwarderRequest) { forwardTCP(request, dialer, tcpLimiter) })
 	netStack.SetTransportProtocolHandler(tcp.ProtocolNumber, tcpForwarder.HandlePacket)
@@ -67,7 +73,7 @@ func forwardTCP(request *tcp.ForwarderRequest, dialer *net.Dialer, limiter *tcpF
 
 	id := request.ID()
 
-	upstream, err := dialer.Dial("tcp", destinationOf(id))
+	upstream, err := dialer.DialContext(limiter.ctx, "tcp", destinationOf(id))
 	if err != nil {
 		limiter.release()
 		request.Complete(true)
@@ -112,6 +118,11 @@ func relay(client, upstream net.Conn) {
 	}()
 
 	<-done
+	// Closing both endpoints unblocks the other copy; wait for it too so the
+	// flow limiter is not released while a relay goroutine still owns resources.
+	client.Close()
+	upstream.Close()
+	<-done
 }
 
 // maxDatagramSize is large enough for any UDP payload a client can send
@@ -137,19 +148,36 @@ func addressString(address tcpip.Address) string {
 // tcpFlowLimiter bounds established connections, upstream sockets, and their
 // relay goroutines for one datapath session.
 type tcpFlowLimiter struct {
-	slots chan struct{}
+	mu      sync.Mutex
+	slots   chan struct{}
+	workers sync.WaitGroup
+	ctx     context.Context
+	cancel  context.CancelFunc
+	closed  bool
 }
 
 func newTCPFlowLimiter(limit int) *tcpFlowLimiter {
 	if limit <= 0 {
 		panic("TCP flow limit must be positive")
 	}
-	return &tcpFlowLimiter{slots: make(chan struct{}, limit)}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &tcpFlowLimiter{
+		slots:  make(chan struct{}, limit),
+		ctx:    ctx,
+		cancel: cancel,
+	}
 }
 
 func (l *tcpFlowLimiter) tryAcquire() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.closed {
+		return false
+	}
 	select {
 	case l.slots <- struct{}{}:
+		// Add while holding mu: close() uses the same lock before Wait begins.
+		l.workers.Add(1)
 		return true
 	default:
 		return false
@@ -159,4 +187,21 @@ func (l *tcpFlowLimiter) tryAcquire() bool {
 // release must be called exactly once for each successful tryAcquire.
 func (l *tcpFlowLimiter) release() {
 	<-l.slots
+	l.workers.Done()
+}
+
+// close rejects new TCP flows and cancels in-progress dials.
+func (l *tcpFlowLimiter) close() {
+	l.mu.Lock()
+	if !l.closed {
+		l.closed = true
+		l.cancel()
+	}
+	l.mu.Unlock()
+}
+
+// wait returns only after every reserved TCP relay has closed both sockets
+// and exited. Call close() and close the gVisor stack before waiting.
+func (l *tcpFlowLimiter) wait() {
+	l.workers.Wait()
 }
