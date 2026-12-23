@@ -733,3 +733,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - When a peer mapping is replaced, the old and new workers now both consume a slot until the old worker's cleanup actually completes. Stale cleanup removes the map entry only when it still owns that entry, but decrements its own reservation exactly once.
 - This closes a short-lived overlap gap in the 32 MiB buffer budget during concurrent UDP flow replacement. The accounting test now models both workers as live and verifies the old worker's exit leaves exactly one reservation for the replacement.
 - Source-only correction; Go CI and the Android build remain unverified.
+
+
+### UDP receive-worker reservation hardening — 2026-12-24
+
+- The 32 MiB UDP buffer budget now reserves capacity for live receive workers until their goroutines actually exit, including workers whose binding was already removed from the active map during network replacement or teardown.
+- New bindings reserve a slot before their receive goroutine starts; the worker releases that reservation exactly once on exit. Capacity checks use live worker reservations rather than only the current binding-map length.
+- Added a regression test for exactly-once receive-worker reservation release and updated the memory-budget test comment to cover retired workers.
+- Source-only update; Go and Android CI results remain pending.

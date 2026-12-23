@@ -1,6 +1,8 @@
 package datapath
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestUDPBindingCapacityIsBounded(t *testing.T) {
 	if !canCreateUDPBinding(maxUDPBindings - 1) {
@@ -21,11 +23,26 @@ func TestUDPFlowCapacityIsBounded(t *testing.T) {
 }
 
 func TestUDPBufferBudgetStaysWithin32MiB(t *testing.T) {
-	// Each live flow owns one max-sized send buffer and each binding owns
-	// one receive buffer. Include both in the conservative upper bound.
+	// Each live flow owns one max-sized send buffer and each live binding
+	// receive worker owns one receive buffer. Include retired workers until exit.
 	const budgetBytes = int64(32 << 20)
 	allocatedBytes := int64(maxUDPFlows+maxUDPBindings) * int64(maxDatagramSize)
 	if allocatedBytes > budgetBytes {
 		t.Fatalf("UDP buffers may use %d bytes, over the %d-byte budget", allocatedBytes, budgetBytes)
+	}
+}
+
+func TestRetiredUDPBindingWorkerReleasesReservationOnce(t *testing.T) {
+	mapper := &udpMapper{bindingCount: 1}
+	binding := &udpBinding{mapper: mapper, counted: true}
+
+	mapper.bindingWorkerExited(binding)
+	if mapper.bindingCount != 0 {
+		t.Fatalf("bindingCount after worker exit = %d, want 0", mapper.bindingCount)
+	}
+
+	mapper.bindingWorkerExited(binding)
+	if mapper.bindingCount != 0 {
+		t.Fatalf("bindingCount after repeated worker exit = %d, want 0", mapper.bindingCount)
 	}
 }

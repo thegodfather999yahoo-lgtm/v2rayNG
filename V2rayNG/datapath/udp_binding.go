@@ -24,6 +24,7 @@ type udpBinding struct {
 	upstream net.PacketConn
 
 	isRetired bool // guarded by mapper.mu
+	counted   bool // guarded by mapper.mu; reserves the receive worker's buffer until exit
 
 	// mu guards flows. Lock order is mapper.mu, then mu, so the receive path
 	// takes only this binding's lock.
@@ -93,6 +94,7 @@ func (b *udpBinding) send(flow *udpFlow, buffer []byte) {
 // receive delivers datagrams arriving on the shared socket to the client, from
 // whichever known peer sent them. Others are dropped.
 func (b *udpBinding) receive() {
+	defer b.mapper.bindingWorkerExited(b)
 	buffer := make([]byte, maxDatagramSize)
 	for {
 		read, from, err := b.upstream.ReadFrom(buffer)

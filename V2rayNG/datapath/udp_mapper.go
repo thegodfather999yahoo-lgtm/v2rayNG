@@ -25,10 +25,11 @@ type udpMapper struct {
 	network func() uint64
 	idle    time.Duration
 
-	mu       sync.Mutex
-	bindings map[netip.AddrPort]*udpBinding
-	isClosed  bool // set by close: the session stopped, refuse new flows
-	flowCount int  // guarded by mu; total live UDP peer flows across all client bindings
+	mu            sync.Mutex
+	bindings      map[netip.AddrPort]*udpBinding
+	isClosed      bool // set by close: the session stopped, refuse new flows
+	bindingCount  int  // guarded by mu; live receive workers, including retired workers exiting
+	flowCount     int  // guarded by mu; live flow workers, including replaced workers exiting
 }
 
 const (
@@ -141,7 +142,7 @@ func (m *udpMapper) tryBindingFor(client netip.AddrPort) (*udpBinding, error) {
 	if binding != nil {
 		return binding, nil
 	}
-	if !canCreateUDPBinding(len(m.bindings)) {
+	if !canCreateUDPBinding(m.bindingCount) {
 		m.mu.Unlock()
 		return nil, errUDPMapperCapacity
 	}
@@ -205,8 +206,10 @@ func (m *udpMapper) installBinding(client netip.AddrPort, handle uint64, upstrea
 		handle:   handle,
 		upstream: upstream,
 		flows:    make(map[netip.AddrPort]*udpFlow),
+		counted:  true,
 	}
 	m.bindings[client] = binding
+	m.bindingCount++
 	go binding.receive()
 	return binding, nil
 }
@@ -246,6 +249,16 @@ func canCreateUDPBinding(active int) bool {
 
 func canCreateUDPFlow(active int) bool {
 	return active < maxUDPFlows
+}
+
+
+func (m *udpMapper) bindingWorkerExited(binding *udpBinding) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if binding.counted {
+		binding.counted = false
+		m.bindingCount--
+	}
 }
 
 // retireLocked removes binding from the map and closes its socket; its receive
