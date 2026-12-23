@@ -1,4 +1,5 @@
 name: Hotspot app packaging validation
+run-name: Hotspot ARM64 validation — ${{ github.sha }}
 
 on:
   workflow_dispatch:
