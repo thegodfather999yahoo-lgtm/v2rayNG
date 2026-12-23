@@ -741,3 +741,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - New bindings reserve a slot before their receive goroutine starts; the worker releases that reservation exactly once on exit. Capacity checks use live worker reservations rather than only the current binding-map length.
 - Added a regression test for exactly-once receive-worker reservation release and updated the memory-budget test comment to cover retired workers.
 - Source-only update; Go and Android CI results remain pending.
+
+
+### UDP binding-capacity race correction — 2026-12-24
+
+- Corrected the second admission check in binding installation to use the live receive-worker reservation count as well. The pre-socket check and post-socket race check now enforce the same cap, including retired workers that have not exited yet.
+- This prevents concurrent socket creation from bypassing the 128-worker limit after a prior binding has been removed from the map but its reader goroutine still owns a buffer.
+- Exact-HEAD Go tests and Android packaging are still pending.

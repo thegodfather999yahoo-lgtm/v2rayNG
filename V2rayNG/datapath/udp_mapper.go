@@ -194,7 +194,7 @@ func (m *udpMapper) installBinding(client netip.AddrPort, handle uint64, upstrea
 		upstream.Close()
 		return binding, nil
 	}
-	if !canCreateUDPBinding(len(m.bindings)) {
+	if !canCreateUDPBinding(m.bindingCount) {
 		m.mu.Unlock()
 		upstream.Close()
 		return nil, errUDPMapperCapacity
