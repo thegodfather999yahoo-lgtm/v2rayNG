@@ -826,3 +826,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The latest branch head after this review is expected to contain the NetworkMonitor source and policy tests. GitHub Actions has not reported a run for the recent code commits; a manually dispatched build is not exposed by the current GitHub connection.
 - Local environment has Java 21 but only Go 1.23.2, with no Gradle or Android SDK and no direct GitHub network connectivity. The configured build requires Go 1.27.0 plus Android SDK/NDK, so no local APK build or test run is claimed.
 - The workflow now labels validation runs with the exact commit SHA and executes Go formatting, race tests, vet, Android unit tests, Kotlin compilation, lint, ARM64 APK assembly, and native ABI/minSdk checks. Actual execution remains pending.
+
+
+### NetworkMonitor callback-lock correction — 2026-12-24
+
+- Underlying-network publication now runs outside the state monitor and is fenced by a monotonically increasing generation, so a delayed capabilities/loss event cannot overwrite a newer upstream.
+- Handover-triggered core reload now runs outside the state monitor under a separate reentrant handover lock. Unregister marks the monitor inactive first, then waits for in-flight publication/handover callbacks without holding the state lock.
+- Added four JVM policy tests covering stale capabilities, stale handovers, and callbacks after unregister.
+- Source and tests are committed; Android unit tests and runtime handover tests have not run because no exact-head CI run has been produced.
