@@ -30,6 +30,8 @@ object CoreConfigManager {
         json.remove("stats")
         json.get("policy")?.takeIf { it.isJsonObject }?.asJsonObject?.let { policy ->
             policy.get("system")?.takeIf { it.isJsonObject }?.asJsonObject?.let { system ->
+                system.remove("statsInboundUplink")
+                system.remove("statsInboundDownlink")
                 system.remove("statsOutboundUplink")
                 system.remove("statsOutboundDownlink")
                 if (system.entrySet().isEmpty()) {

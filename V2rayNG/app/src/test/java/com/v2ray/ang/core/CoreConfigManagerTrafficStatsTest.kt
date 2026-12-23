@@ -16,6 +16,8 @@ class CoreConfigManagerTrafficStatsTest {
               "policy": {
                 "levels": { "0": { "connIdle": 300 } },
                 "system": {
+                  "statsInboundUplink": true,
+                  "statsInboundDownlink": true,
                   "statsOutboundUplink": true,
                   "statsOutboundDownlink": true,
                   "statsUserUplink": true
@@ -31,6 +33,8 @@ class CoreConfigManagerTrafficStatsTest {
         val policy = json.getAsJsonObject("policy")
         assertTrue(policy.has("levels"))
         val system = policy.getAsJsonObject("system")
+        assertFalse(system.has("statsInboundUplink"))
+        assertFalse(system.has("statsInboundDownlink"))
         assertFalse(system.has("statsOutboundUplink"))
         assertFalse(system.has("statsOutboundDownlink"))
         assertTrue(system.get("statsUserUplink").asBoolean)
@@ -44,6 +48,8 @@ class CoreConfigManagerTrafficStatsTest {
               "stats": {},
               "policy": {
                 "system": {
+                  "statsInboundUplink": true,
+                  "statsInboundDownlink": true,
                   "statsOutboundUplink": true,
                   "statsOutboundDownlink": true
                 }
