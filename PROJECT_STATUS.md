@@ -701,3 +701,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Not run: `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` — no Gradle execution environment is available through the connected GitHub file operations. Not run: physical POCO X4 GT/MIUI validation — no device execution channel is available.
 - Existing UI scoped guide `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent from the branch (GitHub returned 404); no UI files were changed in this continuation.
 - Preserve Xray and DNS, keep IPv6 out of scope, retain ARM64-only packaging, and do not merge to the default branch or open a pull request.
+
+
+### UDP resource-bound hardening — 2026-12-24
+
+- The UDP mapper previously had no hard ceiling for concurrent client bindings or UDP peer flows. A misbehaving hotspot client could therefore grow the helper's socket, goroutine, and flow-map usage without a defined limit.
+- Added a maximum of 256 active client bindings and 2,048 live UDP peer flows across the mapper. Existing peer mappings can still be refreshed without consuming an extra slot; new flows beyond the cap are rejected through the existing fail-closed/unhandled path.
+- Flow accounting is protected by the mapper lock and decremented only when the exact active flow is removed. Added boundary tests for both limits.
+- This is a source change, not a completed CI result. A fresh exact-HEAD Android build and Go test run must pass; real hotspot, VPN-loss, and device battery tests remain pending.
+- No changes were made to Xray, the app's DNS feature, IPv6 behavior outside the IPv4-only Hotspot datapath, or the ARM64-only packaging policy.

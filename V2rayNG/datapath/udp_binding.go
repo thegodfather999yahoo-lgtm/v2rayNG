@@ -136,6 +136,7 @@ func (b *udpBinding) drop(flow *udpFlow) {
 	b.mu.Lock()
 	if b.flows[flow.peer] == flow {
 		delete(b.flows, flow.peer)
+		b.mapper.flowCount--
 	}
 	b.mu.Unlock()
 	b.mapper.releaseLocked(b)

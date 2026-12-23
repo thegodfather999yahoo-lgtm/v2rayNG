@@ -27,8 +27,16 @@ type udpMapper struct {
 
 	mu       sync.Mutex
 	bindings map[netip.AddrPort]*udpBinding
-	isClosed bool // set by close: the session stopped, refuse new flows
+	isClosed  bool // set by close: the session stopped, refuse new flows
+	flowCount int  // guarded by mu; total live UDP peer flows across all client bindings
 }
+
+const (
+	// A UDP binding owns one upstream socket and one receive goroutine.
+	maxUDPBindings = 256
+	// Bound live peer flows globally so a tethered client cannot exhaust helper resources.
+	maxUDPFlows = 2048
+)
 
 func newUDPMapper(dialer *net.Dialer, idle time.Duration, network func() uint64) *udpMapper {
 	config := net.ListenConfig{Control: dialer.Control}
@@ -55,9 +63,25 @@ func (m *udpMapper) forward(request *udp.ForwarderRequest) bool {
 		return false
 	}
 
+	binding.mu.Lock()
+	_, flowExists := binding.flows[peer]
+	if !flowExists && !canCreateUDPFlow(m.flowCount) {
+		binding.mu.Unlock()
+		m.releaseLocked(binding)
+		m.mu.Unlock()
+		return false
+	}
+	if !flowExists {
+		m.flowCount++
+	}
+
 	var queue waiter.Queue
 	endpoint, tcpipErr := request.CreateEndpoint(&queue)
 	if tcpipErr != nil {
+		if !flowExists {
+			m.flowCount--
+		}
+		binding.mu.Unlock()
 		m.releaseLocked(binding)
 		m.mu.Unlock()
 		return false
@@ -65,7 +89,6 @@ func (m *udpMapper) forward(request *udp.ForwarderRequest) bool {
 
 	flow := &udpFlow{peer: peer, conn: gonet.NewUDPConn(&queue, endpoint)}
 	flow.touch()
-	binding.mu.Lock()
 	if previous := binding.flows[peer]; previous != nil {
 		previous.conn.Close()
 	}
@@ -117,6 +140,10 @@ func (m *udpMapper) tryBindingFor(client netip.AddrPort) (*udpBinding, error) {
 	if binding != nil {
 		return binding, nil
 	}
+	if !canCreateUDPBinding(len(m.bindings)) {
+		m.mu.Unlock()
+		return nil, errUDPMapperCapacity
+	}
 	m.mu.Unlock()
 
 	// Opened outside the lock: pinning is a netd round trip.
@@ -165,6 +192,11 @@ func (m *udpMapper) installBinding(client netip.AddrPort, handle uint64, upstrea
 		upstream.Close()
 		return binding, nil
 	}
+	if !canCreateUDPBinding(len(m.bindings)) {
+		m.mu.Unlock()
+		upstream.Close()
+		return nil, errUDPMapperCapacity
+	}
 
 	binding = &udpBinding{
 		mapper:   m,
@@ -205,6 +237,15 @@ func (m *udpMapper) close() {
 }
 
 var errMapperClosed = errors.New("udp mapper closed")
+var errUDPMapperCapacity = errors.New("udp mapper capacity reached")
+
+func canCreateUDPBinding(active int) bool {
+	return active < maxUDPBindings
+}
+
+func canCreateUDPFlow(active int) bool {
+	return active < maxUDPFlows
+}
 
 // retireLocked removes binding from the map and closes its socket; its receive
 // loop then ends its flows. Callers hold m.mu.
