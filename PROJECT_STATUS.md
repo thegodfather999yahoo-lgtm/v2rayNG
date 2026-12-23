@@ -710,3 +710,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Flow accounting is protected by the mapper lock and decremented only when the exact active flow is removed. Added boundary tests for both limits.
 - This is a source change, not a completed CI result. A fresh exact-HEAD Android build and Go test run must pass; real hotspot, VPN-loss, and device battery tests remain pending.
 - No changes were made to Xray, the app's DNS feature, IPv6 behavior outside the IPv4-only Hotspot datapath, or the ARM64-only packaging policy.
+
+
+### UDP memory budget refinement — 2026-12-24
+
+- Tightened the UDP resource limits after reviewing the actual per-flow and per-binding allocations: each active UDP flow retains a 65,535-byte send buffer and each client binding retains a 65,535-byte receive buffer.
+- Limits are now 128 concurrent client bindings and 384 live peer flows. The combined worst-case payload buffers are bounded at 512 × 65,535 bytes, just under 32 MiB, excluding Go/runtime metadata and socket/kernel buffers.
+- Added a regression test that enforces the 32 MiB buffer budget so future limit changes cannot silently exceed it.
+- This remains source-level hardening until the Go and Android CI workflows pass on the exact branch head; no APK or device validation is claimed.

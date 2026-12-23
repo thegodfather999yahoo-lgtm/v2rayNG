@@ -19,3 +19,13 @@ func TestUDPFlowCapacityIsBounded(t *testing.T) {
 		t.Fatal("UDP flow beyond the configured limit was accepted")
 	}
 }
+
+func TestUDPBufferBudgetStaysWithin32MiB(t *testing.T) {
+	// Each live flow owns one max-sized send buffer and each binding owns
+	// one receive buffer. Include both in the conservative upper bound.
+	const budgetBytes = int64(32 << 20)
+	allocatedBytes := int64(maxUDPFlows+maxUDPBindings) * int64(maxDatagramSize)
+	if allocatedBytes > budgetBytes {
+		t.Fatalf("UDP buffers may use %d bytes, over the %d-byte budget", allocatedBytes, budgetBytes)
+	}
+}

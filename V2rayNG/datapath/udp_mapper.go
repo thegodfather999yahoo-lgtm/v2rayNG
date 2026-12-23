@@ -33,9 +33,9 @@ type udpMapper struct {
 
 const (
 	// A UDP binding owns one upstream socket and one receive goroutine.
-	maxUDPBindings = 256
+	maxUDPBindings = 128
 	// Bound live peer flows globally so a tethered client cannot exhaust helper resources.
-	maxUDPFlows = 2048
+	maxUDPFlows = 384
 )
 
 func newUDPMapper(dialer *net.Dialer, idle time.Duration, network func() uint64) *udpMapper {
