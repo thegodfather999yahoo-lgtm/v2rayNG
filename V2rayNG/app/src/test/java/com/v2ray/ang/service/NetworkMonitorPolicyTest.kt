@@ -14,4 +14,24 @@ class NetworkMonitorPolicyTest {
     fun currentNetworkLossClearsCurrentUpstream() {
         assertTrue(isCurrentUpstream("wifi-current", "wifi-current"))
     }
+
+    @Test
+    fun staleCapabilitiesCannotPublishAnOldUnderlyingNetwork() {
+        assertFalse(shouldPublishUnderlyingNetworks(true, "wifi-new", "cellular-old"))
+    }
+
+    @Test
+    fun unregisteredMonitorDoesNotPublishUnderlyingNetworks() {
+        assertFalse(shouldPublishUnderlyingNetworks(false, "wifi-current", "wifi-current"))
+    }
+
+    @Test
+    fun staleHandoverDoesNotReloadCoreAfterNewNetworkArrives() {
+        assertFalse(shouldHandleHandover(true, "wifi-new", "cellular-old"))
+    }
+
+    @Test
+    fun unregisteredMonitorDoesNotHandlePendingHandover() {
+        assertFalse(shouldHandleHandover(false, "wifi-current", "wifi-current"))
+    }
 }
