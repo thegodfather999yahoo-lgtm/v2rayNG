@@ -64,30 +64,31 @@ func (m *udpMapper) forward(request *udp.ForwarderRequest) bool {
 	}
 
 	binding.mu.Lock()
-	_, flowExists := binding.flows[peer]
-	if !flowExists && !canCreateUDPFlow(m.flowCount) {
+	// Count every newly-created flow worker, including a replacement that
+	// temporarily overlaps the old worker until its close is observed.
+	if !canCreateUDPFlow(m.flowCount) {
 		binding.mu.Unlock()
 		m.releaseLocked(binding)
 		m.mu.Unlock()
 		return false
 	}
-	if !flowExists {
-		m.flowCount++
-	}
+	m.flowCount++
 
 	var queue waiter.Queue
 	endpoint, tcpipErr := request.CreateEndpoint(&queue)
 	if tcpipErr != nil {
-		if !flowExists {
-			m.flowCount--
-		}
+		m.flowCount--
 		binding.mu.Unlock()
 		m.releaseLocked(binding)
 		m.mu.Unlock()
 		return false
 	}
 
-	flow := &udpFlow{peer: peer, conn: gonet.NewUDPConn(&queue, endpoint)}
+	flow := &udpFlow{
+		peer:    peer,
+		conn:    gonet.NewUDPConn(&queue, endpoint),
+		counted: true,
+	}
 	flow.touch()
 	if previous := binding.flows[peer]; previous != nil {
 		previous.conn.Close()

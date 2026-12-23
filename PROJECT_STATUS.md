@@ -725,3 +725,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Added a focused Go test for the replacement race: an older UDP sender can finish after a newer flow has already replaced the same peer entry. The test verifies stale cleanup neither removes nor decrements the replacement.
 - The same test verifies the active flow decrements exactly once, an idle binding is removed, its upstream socket is closed once, and repeated cleanup cannot underflow the global flow count.
 - Test source is committed but not executed here; Go CI remains required on the exact branch HEAD.
+
+
+### UDP replacement-worker accounting correction — 2026-12-24
+
+- Tightened the UDP cap accounting to count every active send worker and its 65,535-byte buffer, not only the current map entry for a peer.
+- When a peer mapping is replaced, the old and new workers now both consume a slot until the old worker's cleanup actually completes. Stale cleanup removes the map entry only when it still owns that entry, but decrements its own reservation exactly once.
+- This closes a short-lived overlap gap in the 32 MiB buffer budget during concurrent UDP flow replacement. The accounting test now models both workers as live and verifies the old worker's exit leaves exactly one reservation for the replacement.
+- Source-only correction; Go CI and the Android build remain unverified.

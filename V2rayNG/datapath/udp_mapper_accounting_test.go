@@ -38,7 +38,7 @@ func TestStaleUDPFlowCleanupDoesNotDecrementReplacement(t *testing.T) {
 		network:  func() uint64 { return 7 },
 		idle:     time.Minute,
 		bindings: make(map[netip.AddrPort]*udpBinding),
-		flowCount: 1,
+		flowCount: 2,
 	}
 	binding := &udpBinding{
 		mapper:   mapper,
@@ -53,12 +53,12 @@ func TestStaleUDPFlowCleanupDoesNotDecrementReplacement(t *testing.T) {
 	newConn, newPeer := net.Pipe()
 	defer newPeer.Close()
 
-	oldFlow := &udpFlow{peer: peer, conn: oldConn}
-	newFlow := &udpFlow{peer: peer, conn: newConn}
+	oldFlow := &udpFlow{peer: peer, conn: oldConn, counted: true}
+	newFlow := &udpFlow{peer: peer, conn: newConn, counted: true}
 	binding.flows[peer] = newFlow
 
 	// The old sender may finish after a replacement was installed for the
-	// same peer. Its cleanup must not remove or uncount the replacement.
+	// same peer. Both workers count against the cap until each has exited.
 	binding.drop(oldFlow)
 	if mapper.flowCount != 1 {
 		t.Fatalf("flowCount after stale cleanup = %d, want 1", mapper.flowCount)

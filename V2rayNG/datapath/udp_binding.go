@@ -37,6 +37,7 @@ type udpFlow struct {
 	peer       netip.AddrPort
 	conn       net.Conn
 	lastActive atomic.Int64
+	counted    bool // guarded by mapper.mu; counts this worker until drop completes
 }
 
 func (f *udpFlow) touch() { f.lastActive.Store(time.Now().UnixNano()) }
@@ -136,6 +137,9 @@ func (b *udpBinding) drop(flow *udpFlow) {
 	b.mu.Lock()
 	if b.flows[flow.peer] == flow {
 		delete(b.flows, flow.peer)
+	}
+	if flow.counted {
+		flow.counted = false
 		b.mapper.flowCount--
 	}
 	b.mu.Unlock()
