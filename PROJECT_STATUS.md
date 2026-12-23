@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `aab027f670d3dca281538ce7e5d63b4dd1826cf7`
-- Status: **Reliability audit is in progress. Historical APK artifacts exist, but no successful Android build has yet verified the current audit HEAD; no physical-device validation has been run.**
-- Last updated: 2026-12-18
-- Latest continuation: confirmed the IPv4-only datapath Go test and `go vet` both pass on branch HEAD `e06c52d7099bf7debed791f151a973813e22af28`; added an Android gomobile AAR build workflow in commit `f8f34f04f8d0e5d8c4d96f9a2b95ad5159189cb4`. The Android gomobile AAR workflow completed successfully in run `50349713911`; the arm64+arm AAR artifact `shizzi-datapath-android-aar` (7,966,496 bytes) was uploaded. Added a second CI workflow to build the complete Play Store debug app with the AAR and inspect packaged native libraries; run `50350251453` failed at `checkPlaystoreDebugDuplicateClasses`: both AARs contain duplicate gomobile runtime classes (`go.Seq`, `go.Universe`, etc.). Updated the app-build workflow in commit `b6870f5201ed32a960b875bb5d2ee36be2ae6b3a` to bind Xray and Shizzi together in a single AAR using a Go workspace; validation run `50351591000` is in progress; checkout, SDK setup, and NDK installation passed, and HEV native compilation is running. The AAR is not yet integrated into the app's normal local Gradle build or Kotlin service.
+- Current recorded branch HEAD before this log update: `e61d29dcdb23a3a03d252d420368882ab5125806`
+- Status: **Reliability hardening is in progress. Source and regression-test changes are committed, but the latest branch HEAD still has no verified Android build, JVM test, or physical-device validation.**
+- Last updated: 2026-12-24
+- Latest continuation: fixed custom Xray configuration cleanup so it removes both inbound and outbound traffic counters. Added regression assertions for all four counters while retaining unrelated user-stat and policy-level data. Source/test commit: `e61d29dcdb23a3a03d252d420368882ab5125806`. No tests have run on this commit yet.
 
 ---
 
@@ -849,3 +849,19 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Corrected the app manifest permission from the manager's activity permission name `moe.shizuku.manager.permission.API` to the client authorization permission `moe.shizuku.manager.permission.API_V23` required by ShizukuProvider/client integration.
 - Shizuku's provider library also contributes the V3-support manifest metadata. The provider authority and Shell-only provider access permission remain unchanged.
 - This was a manifest-level integration defect; Android manifest merge, permission grant, and Shizuku authorization still require the exact-head Android build and device validation.
+
+
+## Continued source hardening — 2026-12-24
+
+### Custom Xray traffic-counter cleanup
+- Found that `stripTrafficStatisticsFromCustomConfig` removed the top-level `stats` object and outbound system counters, but left `statsInboundUplink` and `statsInboundDownlink` in custom profiles.
+- Updated the cleanup to remove all four inbound/outbound system traffic counters. It still preserves unrelated policy data, including `levels` and `statsUserUplink`; empty `system` and `policy` objects are removed only when empty.
+- Expanded `CoreConfigManagerTrafficStatsTest` to assert both inbound and outbound counters are stripped and unrelated policy values remain.
+- Commit: `e61d29dcdb23a3a03d252d420368882ab5125806`.
+
+### Validation
+- Source and test files were fetched again from the branch after the commit and the four removal statements plus corresponding assertions were confirmed present.
+- **Not run:** `:app:testPlaystoreDebugUnitTest` and the focused `CoreConfigManagerTrafficStatsTest`; the connected workspace does not provide a checked-out Gradle project/Android SDK execution environment.
+- **Not run:** `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` for the same environment limitation.
+- **Not run:** Go race tests, `go vet`, and physical-device Hotspot scenarios; no matching exact-HEAD Actions result or Android device execution is available at this point.
+- The existing full-tunnel vs Per-app Proxy drawer mismatch remains an open release issue. The full-tunnel policy was not weakened.
