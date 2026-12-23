@@ -103,7 +103,7 @@ class HotspotActivity : BaseComponentActivity() {
             Text(sessionDetail)
             Button(
                 onClick = { runOperation { tetherClient.start(dnsServers = dnsServers) } },
-                enabled = !busy && shizukuState is ShizukuState.Ready && sessionState != "ACTIVE",
+                enabled = !busy && shizukuState is ShizukuState.Ready && sessionState == "IDLE",
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.hotspot_start)) }
             Button(

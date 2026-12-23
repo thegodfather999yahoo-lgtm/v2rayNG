@@ -763,3 +763,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Added the Shizuku OnBinderDeadListener to the lifecycle-bound state observer. The Hotspot screen now republishes Shizuku state when its system binder dies, instead of relying on the next manual refresh.
 - The listener uses the existing main-thread handler and is removed with the other listeners on stop, preserving lifecycle cleanup.
 - API names and listener overloads were checked against Shizuku's Java API source. This does not substitute for Android compilation.
+
+
+### Hotspot start-state guard — 2026-12-24
+
+- The Hotspot screen now permits Start only from IDLE. An ERROR/STARTING/STOPPING session must be refreshed or explicitly stopped before another start is attempted.
+- This matches the engine's existing refusal to start while prior TUN/TestNetwork resources are still owned, avoiding repeated start attempts that could never succeed.
+- No change to connection routing or VPN behavior.
