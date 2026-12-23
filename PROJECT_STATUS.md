@@ -842,3 +842,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The Session now closes the gVisor stack before waiting for active TCP relays. Each relay closes both endpoints and waits for both copy goroutines before releasing its slot.
 - Added a test verifying close cancels the dial context, rejects new flows, and Wait returns only after the active flow releases its reservation.
 - This remains source/test code until the exact branch-head Go race suite and Android build run successfully.
+
+
+### Shizuku client permission correction — 2026-12-24
+
+- Corrected the app manifest permission from the manager's activity permission name `moe.shizuku.manager.permission.API` to the client authorization permission `moe.shizuku.manager.permission.API_V23` required by ShizukuProvider/client integration.
+- Shizuku's provider library also contributes the V3-support manifest metadata. The provider authority and Shell-only provider access permission remain unchanged.
+- This was a manifest-level integration defect; Android manifest merge, permission grant, and Shizuku authorization still require the exact-head Android build and device validation.
