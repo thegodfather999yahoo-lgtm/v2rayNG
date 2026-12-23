@@ -787,3 +787,25 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Session.Stop now closes UDP upstream sockets, closes the gVisor stack to unblock client-side flow workers, and waits for every UDP worker to exit before returning. This ensures per-worker 65,535-byte buffers and sockets are no longer retained after Stop reports completion.
 - Added a regression test that shuts down a mapper with active send/receive workers and verifies their resource counters and binding map are empty after the wait barrier.
 - Go tests have not been executed in this environment; exact-HEAD CI and runtime validation remain required.
+
+
+## Full source audit and hardening — 2026-12-24
+
+### Confirmed permission-path issue and correction
+- The original Hotspot start path called `WifiManager.startTetheredHotspot(SoftApConfiguration)`, whose framework implementation enforces the signature-only `NETWORK_STACK` permission. AOSP's `com.android.shell` manifest requests `TETHER_PRIVILEGED`, `NETWORK_SETTINGS`, and `MANAGE_TEST_NETWORKS`, but does not request `NETWORK_STACK`; a normal Shizuku ADB-shell helper therefore cannot rely on that Wi-Fi-manager start call.
+- Replaced it with `TetheringManager.startTethering(TetheringRequest, Executor, StartTetheringCallback)`, which is guarded by `TETHER_PRIVILEGED`; wait for the framework callback and fail closed on rejection/timeout. Kept TestNetwork preference, sole-upstream verification, and the existing downstream cleanup fence.
+- Removed the now-unneeded WifiManager hidden-API exemption and updated capability detection to verify the TetheringRequest builder and exact callback overload.
+
+### TCP resource cap
+- The prior `maxInFlightTCP=512` limited only half-open connections; established TCP flows were not bounded. Added a per-session non-blocking limiter capped at 256 active TCP flows, including their upstream sockets and relay goroutines.
+- Failed dials and endpoint creation release the reserved slot; active relays release it on completion. Added a boundary test.
+
+### Application/CI audit fixes
+- HotspotActivity now treats an RPC failure as unknown cleanup state and conservatively retains the Shizuku daemon until a successful status/stop proves resources released.
+- The Android packaging workflow now runs Go formatting validation, race-enabled datapath tests, and `go vet` before AAR/APK assembly.
+- Updated the standalone datapath workflow to Go 1.27 and race-enabled tests.
+- Changed the standalone AAR workflow to ARM64-only and aligned its Go/gomobile pins and minSdk 24 with the main Hotspot packaging path. No ARM32 AAR is produced by that workflow.
+- Xray and the app's DNS feature remain intact. The original v2rayNG IPv6 settings/routes remain in the app; the separate Shizzi forwarding datapath remains IPv4-only as previously scoped.
+
+### Verification status
+- Changes are source-reviewed and committed on `hotspot-shizzi`; no local Go 1.27/Android SDK build environment is available here, and GitHub Actions has not reported an exact-HEAD run. Do not claim tests, lint, APK assembly, or POCO X4 GT runtime tests until their actual results are present.

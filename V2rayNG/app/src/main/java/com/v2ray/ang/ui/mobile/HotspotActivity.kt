@@ -141,6 +141,9 @@ class HotspotActivity : BaseComponentActivity() {
                 applyStatus(operation())
             } catch (failure: Throwable) {
                 sessionState = "ERROR"
+                // A failed RPC leaves helper cleanup state unknown; retain the daemon
+                // until a successful status/stop call proves its resources are released.
+                cleanupPending = true
                 sessionDetail = failure.message ?: failure.javaClass.simpleName
             } finally {
                 busy = false

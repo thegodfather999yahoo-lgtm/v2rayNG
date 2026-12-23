@@ -31,7 +31,6 @@ class TetherService : ITetherService.Stub() {
                     "Landroid/net/LinkProperties;",
                     "Landroid/net/LinkAddress;",
                     "Landroid/net/TetheringManager;",
-                    "Landroid/net/wifi/WifiManager;",
                 )
             ) {
                 "Unable to enable the required Android system API access for Hotspot"

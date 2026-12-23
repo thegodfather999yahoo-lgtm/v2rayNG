@@ -46,3 +46,29 @@ func TestRetiredUDPBindingWorkerReleasesReservationOnce(t *testing.T) {
 		t.Fatalf("bindingCount after repeated worker exit = %d, want 0", mapper.bindingCount)
 	}
 }
+
+
+func TestTCPFlowLimiterBoundsEstablishedConnections(t *testing.T) {
+	limiter := newTCPFlowLimiter(2)
+	if !limiter.tryAcquire() {
+		t.Fatal("first TCP slot was rejected")
+	}
+	if !limiter.tryAcquire() {
+		t.Fatal("second TCP slot was rejected")
+	}
+	if limiter.tryAcquire() {
+		t.Fatal("TCP connection beyond the configured cap was accepted")
+	}
+
+	limiter.release()
+	if !limiter.tryAcquire() {
+		t.Fatal("released TCP slot was not available")
+	}
+
+	limiter.release()
+	limiter.release()
+	if !limiter.tryAcquire() {
+		t.Fatal("all TCP slots should be available after release")
+	}
+	limiter.release()
+}

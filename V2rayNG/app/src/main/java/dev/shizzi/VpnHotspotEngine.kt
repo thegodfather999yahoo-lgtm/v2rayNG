@@ -7,7 +7,6 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
@@ -18,7 +17,12 @@ import datapath.Datapath
 import datapath.Session
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Owns the complete Wi-Fi downstream -> TestNetwork TUN -> Go netstack -> active VPN path.
@@ -308,15 +312,50 @@ internal class VpnHotspotEngine(private val context: Context) {
 
     private fun startWifiTethering() {
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            "Wi-Fi tethered hotspot API requires Android 11 or newer"
+            "TetheringManager.startTethering requires Android 11 or newer"
         }
-        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            ?: error("WifiManager unavailable")
-        val configClass = Class.forName("android.net.wifi.SoftApConfiguration")
-        // @SystemApi on Android 11+; this is the shell-authorized Wi-Fi-only start path.
-        val method = wifi.javaClass.getMethod("startTetheredHotspot", configClass)
-        val accepted = method.invoke(wifi, null) as? Boolean ?: false
-        check(accepted) { "WifiManager.startTetheredHotspot rejected the request" }
+        val manager = tetheringManager ?: error("TetheringManager unavailable")
+        val requestClass = Class.forName("android.net.TetheringManager\$TetheringRequest")
+        val builderClass = Class.forName("android.net.TetheringManager\$TetheringRequest\$Builder")
+        val callbackClass = Class.forName("android.net.TetheringManager\$StartTetheringCallback")
+        val builder = builderClass
+            .getConstructor(Int::class.javaPrimitiveType)
+            .newInstance(WIFI_TETHERING)
+        val request = builderClass.getMethod("build").invoke(builder)
+            ?: error("TetheringRequest.Builder returned null")
+
+        val completed = CountDownLatch(1)
+        val failure = AtomicReference<String?>()
+        val callback = Proxy.newProxyInstance(
+            callbackClass.classLoader,
+            arrayOf(callbackClass),
+        ) { _, method, args ->
+            when (method.name) {
+                "onTetheringStarted" -> completed.countDown()
+                "onTetheringFailed" -> {
+                    failure.set(args?.firstOrNull()?.toString() ?: "unknown")
+                    completed.countDown()
+                }
+            }
+            null
+        }
+        val executor = Executor { command -> command.run() }
+        val startMethod = manager.javaClass.getMethod(
+            "startTethering",
+            requestClass,
+            Executor::class.java,
+            callbackClass,
+        )
+        try {
+            startMethod.invoke(manager, request, executor, callback)
+        } catch (invocation: InvocationTargetException) {
+            throw invocation.targetException
+        }
+
+        check(completed.await(START_TETHERING_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            "TetheringManager did not report a Wi-Fi hotspot start result"
+        }
+        failure.get()?.let { error("TetheringManager rejected Wi-Fi tethering: $it") }
     }
 
     private fun stopDownstreamAndConfirm(): Boolean {
@@ -521,15 +560,31 @@ internal class VpnHotspotEngine(private val context: Context) {
     private fun isPlatformSupported(): Boolean = runCatching {
         val testClass = testNetworkManagerClass ?: return@runCatching false
         val tethering = tetheringManager ?: return@runCatching false
-        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            ?: return@runCatching false
+        val requestClass = Class.forName("android.net.TetheringManager\$TetheringRequest")
+        val callbackClass = Class.forName("android.net.TetheringManager\$StartTetheringCallback")
+        val builderClass = Class.forName("android.net.TetheringManager\$TetheringRequest\$Builder")
+        val hasRequestBuilder = runCatching {
+            builderClass.getConstructor(Int::class.javaPrimitiveType)
+            builderClass.getMethod("build")
+            true
+        }.getOrDefault(false)
+        val hasStartTethering = tethering.javaClass.methods.any { method ->
+            method.name == "startTethering" && method.parameterTypes.size == 3 &&
+                method.parameterTypes[0] == requestClass &&
+                method.parameterTypes[1] == Executor::class.java &&
+                method.parameterTypes[2] == callbackClass
+        }
         HotspotServicePolicy.isEngineApiSupported(Build.VERSION.SDK_INT) &&
             testNetworkManager != null &&
             testClass.methods.any { it.name == "createTunInterface" } &&
             testClass.methods.any { it.name == "setupTestNetwork" } &&
+            hasRequestBuilder &&
+            hasStartTethering &&
             tethering.javaClass.methods.any { it.name == "setPreferTestNetworks" } &&
-            tethering.javaClass.methods.any { it.name == "stopTethering" } &&
-            wifi.javaClass.methods.any { it.name == "startTetheredHotspot" }
+            tethering.javaClass.methods.any {
+                it.name == "stopTethering" && it.parameterTypes.size == 1 &&
+                    it.parameterTypes[0] == Int::class.javaPrimitiveType
+            }
     }.getOrDefault(false)
 
     private fun hasOwnedResources(): Boolean =
@@ -545,6 +600,7 @@ internal class VpnHotspotEngine(private val context: Context) {
         private const val TEST_NETWORK_TIMEOUT_MS = 10_000L
         private const val UPSTREAM_TIMEOUT_MS = 8_000L
         private const val DOWNSTREAM_STOP_TIMEOUT_MS = 8_000L
+        private const val START_TETHERING_TIMEOUT_MS = 15_000L
         private const val DUMPSYS_TIMEOUT_MS = 3_000L
         private const val POLL_MS = 250L
         private const val VPN_POLL_MS = 1_000L

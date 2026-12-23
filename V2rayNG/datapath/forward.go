@@ -20,6 +20,9 @@ const (
 	// from a misbehaving client, not to shape normal traffic.
 	maxInFlightTCP = 512
 
+	// maxActiveTCP bounds established upstream sockets and their relay goroutines.
+	maxActiveTCP = 256
+
 	// rcvWnd of 0 lets netstack pick its default receive window.
 	defaultRcvWnd = 0
 
@@ -40,8 +43,9 @@ const (
 // network reports the handle dials are pinned to. The returned mapper lets
 // the session retire UDP mappings when that changes.
 func installForwarders(netStack *stack.Stack, dialer *net.Dialer, network func() uint64) *udpMapper {
+	tcpLimiter := newTCPFlowLimiter(maxActiveTCP)
 	tcpForwarder := tcp.NewForwarder(netStack, defaultRcvWnd, maxInFlightTCP,
-		func(request *tcp.ForwarderRequest) { forwardTCP(request, dialer) })
+		func(request *tcp.ForwarderRequest) { forwardTCP(request, dialer, tcpLimiter) })
 	netStack.SetTransportProtocolHandler(tcp.ProtocolNumber, tcpForwarder.HandlePacket)
 
 	mapper := newUDPMapper(dialer, udpFlowTimeout, network)
@@ -55,11 +59,17 @@ func installForwarders(netStack *stack.Stack, dialer *net.Dialer, network func()
 // The upstream socket is dialed before the client endpoint is created, so a
 // refused or unreachable destination sends the client a RST rather than
 // completing a handshake that then dies.
-func forwardTCP(request *tcp.ForwarderRequest, dialer *net.Dialer) {
+func forwardTCP(request *tcp.ForwarderRequest, dialer *net.Dialer, limiter *tcpFlowLimiter) {
+	if !limiter.tryAcquire() {
+		request.Complete(true)
+		return
+	}
+
 	id := request.ID()
 
 	upstream, err := dialer.Dial("tcp", destinationOf(id))
 	if err != nil {
+		limiter.release()
 		request.Complete(true)
 		return
 	}
@@ -68,13 +78,17 @@ func forwardTCP(request *tcp.ForwarderRequest, dialer *net.Dialer) {
 	endpoint, tcpipErr := request.CreateEndpoint(&queue)
 	if tcpipErr != nil {
 		upstream.Close()
+		limiter.release()
 		request.Complete(true)
 		return
 	}
 	request.Complete(false)
 
 	client := gonet.NewTCPConn(&queue, endpoint)
-	go relay(client, upstream)
+	go func() {
+		defer limiter.release()
+		relay(client, upstream)
+	}()
 }
 
 // relay copies bytes both ways until either side finishes, then closes both.
@@ -117,4 +131,32 @@ func destinationOf(id stack.TransportEndpointID) string {
 
 func addressString(address tcpip.Address) string {
 	return net.IP(address.AsSlice()).String()
+}
+
+
+// tcpFlowLimiter bounds established connections, upstream sockets, and their
+// relay goroutines for one datapath session.
+type tcpFlowLimiter struct {
+	slots chan struct{}
+}
+
+func newTCPFlowLimiter(limit int) *tcpFlowLimiter {
+	if limit <= 0 {
+		panic("TCP flow limit must be positive")
+	}
+	return &tcpFlowLimiter{slots: make(chan struct{}, limit)}
+}
+
+func (l *tcpFlowLimiter) tryAcquire() bool {
+	select {
+	case l.slots <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+// release must be called exactly once for each successful tryAcquire.
+func (l *tcpFlowLimiter) release() {
+	<-l.slots
 }
