@@ -18,6 +18,7 @@ class ShizukuStateObserver(
     private var observing = false
 
     private val binderReceived = Shizuku.OnBinderReceivedListener { publish() }
+    private val binderDead = Shizuku.OnBinderDeadListener { publish() }
     private val permissionResult = Shizuku.OnRequestPermissionResultListener { _, _ -> publish() }
 
     @Synchronized
@@ -26,6 +27,7 @@ class ShizukuStateObserver(
         observing = true
         Shizuku.addRequestPermissionResultListener(permissionResult, mainHandler)
         Shizuku.addBinderReceivedListenerSticky(binderReceived, mainHandler)
+        Shizuku.addBinderDeadListener(binderDead, mainHandler)
         publish()
     }
 
@@ -34,6 +36,7 @@ class ShizukuStateObserver(
         if (!observing) return
         observing = false
         Shizuku.removeBinderReceivedListener(binderReceived)
+        Shizuku.removeBinderDeadListener(binderDead)
         Shizuku.removeRequestPermissionResultListener(permissionResult)
     }
 

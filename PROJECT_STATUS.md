@@ -756,3 +756,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - All terminal callbacks now use one idempotent invalidation path. A stale callback cannot invalidate a newer binding attempt, and an established lost helper notifies the Hotspot screen so the user can reconnect.
 - API-level annotations preserve compatibility with minSdk 24 while handling the newer framework callbacks where available.
 - Source is committed; Android Kotlin compilation and lint must verify the exact signatures and API guards.
+
+
+### Shizuku binder-death state observation — 2026-12-24
+
+- Added the Shizuku OnBinderDeadListener to the lifecycle-bound state observer. The Hotspot screen now republishes Shizuku state when its system binder dies, instead of relying on the next manual refresh.
+- The listener uses the existing main-thread handler and is removed with the other listeners on stop, preserving lifecycle cleanup.
+- API names and listener overloads were checked against Shizuku's Java API source. This does not substitute for Android compilation.
