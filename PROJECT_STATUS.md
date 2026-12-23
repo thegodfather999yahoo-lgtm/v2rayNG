@@ -718,3 +718,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Limits are now 128 concurrent client bindings and 384 live peer flows. The combined worst-case payload buffers are bounded at 512 × 65,535 bytes, just under 32 MiB, excluding Go/runtime metadata and socket/kernel buffers.
 - Added a regression test that enforces the 32 MiB buffer budget so future limit changes cannot silently exceed it.
 - This remains source-level hardening until the Go and Android CI workflows pass on the exact branch head; no APK or device validation is claimed.
+
+
+### UDP flow-accounting regression coverage — 2026-12-24
+
+- Added a focused Go test for the replacement race: an older UDP sender can finish after a newer flow has already replaced the same peer entry. The test verifies stale cleanup neither removes nor decrements the replacement.
+- The same test verifies the active flow decrements exactly once, an idle binding is removed, its upstream socket is closed once, and repeated cleanup cannot underflow the global flow count.
+- Test source is committed but not executed here; Go CI remains required on the exact branch HEAD.
