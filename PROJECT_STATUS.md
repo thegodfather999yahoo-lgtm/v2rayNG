@@ -779,3 +779,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - HotspotActivity now retains the daemon only when cleanupPending is true. An ERROR state with confirmed cleanup can be removed safely; a lost binder or uncertain cleanup remains retained for recovery.
 - This reduces unnecessary background helper lifetime without sacrificing the fail-closed cleanup retry path.
 - Source is committed; Android compilation and lifecycle/device checks remain necessary.
+
+
+### UDP worker shutdown barrier — 2026-12-24
+
+- Added a WaitGroup for UDP receive and send workers. Worker reservations are made while the mapper lock is held, before goroutines start, so shutdown cannot race with a late WaitGroup.Add.
+- Session.Stop now closes UDP upstream sockets, closes the gVisor stack to unblock client-side flow workers, and waits for every UDP worker to exit before returning. This ensures per-worker 65,535-byte buffers and sockets are no longer retained after Stop reports completion.
+- Added a regression test that shuts down a mapper with active send/receive workers and verifies their resource counters and binding map are empty after the wait barrier.
+- Go tests have not been executed in this environment; exact-HEAD CI and runtime validation remain required.

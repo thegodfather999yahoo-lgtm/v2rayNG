@@ -30,6 +30,7 @@ type udpMapper struct {
 	isClosed      bool // set by close: the session stopped, refuse new flows
 	bindingCount  int  // guarded by mu; live receive workers, including retired workers exiting
 	flowCount     int  // guarded by mu; live flow workers, including replaced workers exiting
+	workers       sync.WaitGroup
 }
 
 const (
@@ -95,6 +96,9 @@ func (m *udpMapper) forward(request *udp.ForwarderRequest) bool {
 		previous.conn.Close()
 	}
 	binding.flows[peer] = flow
+	// Reserve the worker while m.mu is still held. close() takes the same
+	// lock before Wait begins, so no worker can be added after shutdown starts.
+	m.workers.Add(1)
 	binding.mu.Unlock()
 	m.mu.Unlock()
 
@@ -104,6 +108,7 @@ func (m *udpMapper) forward(request *udp.ForwarderRequest) bool {
 	buffer := make([]byte, maxDatagramSize)
 	if err := binding.sendFirst(flow, buffer); isUnroutable(err) {
 		binding.drop(flow)
+		m.workers.Done()
 		return false
 	}
 
@@ -210,6 +215,8 @@ func (m *udpMapper) installBinding(client netip.AddrPort, handle uint64, upstrea
 	}
 	m.bindings[client] = binding
 	m.bindingCount++
+	// Reserve before launching the reader while m.mu prevents a concurrent close.
+	m.workers.Add(1)
 	go binding.receive()
 	return binding, nil
 }
@@ -238,6 +245,13 @@ func (m *udpMapper) close() {
 	m.isClosed = true
 	m.mu.Unlock()
 	m.retireAll()
+}
+
+// wait returns only after every UDP receive and send worker has released its
+// per-worker buffers. It must be called after close() and after the stack closes
+// the client endpoints, which unblocks the remaining send workers.
+func (m *udpMapper) wait() {
+	m.workers.Wait()
 }
 
 var errMapperClosed = errors.New("udp mapper closed")

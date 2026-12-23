@@ -63,6 +63,7 @@ func (b *udpBinding) sendFirst(flow *udpFlow, buffer []byte) error {
 // send copies the client's datagrams for one peer out the shared socket until
 // the flow has been idle in both directions for the idle timeout.
 func (b *udpBinding) send(flow *udpFlow, buffer []byte) {
+	defer b.mapper.workers.Done()
 	defer b.drop(flow)
 
 	destination := net.UDPAddrFromAddrPort(flow.peer)
@@ -94,6 +95,7 @@ func (b *udpBinding) send(flow *udpFlow, buffer []byte) {
 // receive delivers datagrams arriving on the shared socket to the client, from
 // whichever known peer sent them. Others are dropped.
 func (b *udpBinding) receive() {
+	defer b.mapper.workers.Done()
 	defer b.mapper.bindingWorkerExited(b)
 	buffer := make([]byte, maxDatagramSize)
 	for {

@@ -93,6 +93,11 @@ func (s *Session) Stop() {
 		s.udp.close()
 	}
 	s.stack.Close()
+	if s.udp != nil {
+		// Closing the stack unblocks UDP endpoints; wait until their send and
+		// receive workers release their buffers before reporting Stop complete.
+		s.udp.wait()
+	}
 	s.stack = nil
 }
 

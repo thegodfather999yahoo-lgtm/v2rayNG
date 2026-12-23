@@ -87,3 +87,50 @@ func TestStaleUDPFlowCleanupDoesNotDecrementReplacement(t *testing.T) {
 		t.Fatalf("upstream closed %d times, want exactly once", upstream.closeCalls)
 	}
 }
+
+func TestUDPWorkerWaitWaitsForSendAndReceiveCleanup(t *testing.T) {
+	client := netip.MustParseAddrPort("192.0.2.11:23456")
+	peer := netip.MustParseAddrPort("198.51.100.21:443")
+	upstream := &accountingTestPacketConn{}
+	mapper := &udpMapper{
+		network:   func() uint64 { return 7 },
+		idle:      time.Minute,
+		bindings:  make(map[netip.AddrPort]*udpBinding),
+		bindingCount: 1,
+		flowCount: 1,
+	}
+	binding := &udpBinding{
+		mapper:   mapper,
+		client:   client,
+		upstream: upstream,
+		counted:  true,
+		flows:    make(map[netip.AddrPort]*udpFlow),
+	}
+	mapper.bindings[client] = binding
+
+	clientConn, peerConn := net.Pipe()
+	flow := &udpFlow{peer: peer, conn: clientConn, counted: true}
+	flow.touch()
+	binding.flows[peer] = flow
+
+	mapper.workers.Add(2)
+	go binding.receive()
+	go binding.send(flow, make([]byte, maxDatagramSize))
+	mapper.close()
+
+	// Closing the stack-side pipe endpoint unblocks the send worker.
+	_ = peerConn.Close()
+	mapper.wait()
+
+	mapper.mu.Lock()
+	defer mapper.mu.Unlock()
+	if mapper.bindingCount != 0 {
+		t.Fatalf("bindingCount after worker wait = %d, want 0", mapper.bindingCount)
+	}
+	if mapper.flowCount != 0 {
+		t.Fatalf("flowCount after worker wait = %d, want 0", mapper.flowCount)
+	}
+	if len(mapper.bindings) != 0 {
+		t.Fatalf("mapper retains %d bindings after wait, want 0", len(mapper.bindings))
+	}
+}
