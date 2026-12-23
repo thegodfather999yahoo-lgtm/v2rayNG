@@ -3,7 +3,9 @@ package dev.shizzi
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
+import android.os.Build
 import android.os.IBinder
+import androidx.annotation.RequiresApi
 import com.v2ray.ang.BuildConfig
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -124,12 +126,19 @@ class TetherClient(context: Context) {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
-                synchronized(this@TetherClient) {
-                    if (!attempts.isActive(attempt)) return
-                    val wasBound = remote != null || deathRecipient != null
-                    invalidateAttempt(attempt, remove = true)
-                    if (wasBound) onServiceLost?.invoke()
-                }
+                handleBindingLoss(attempt)
+            }
+
+            @RequiresApi(Build.VERSION_CODES.O)
+            override fun onBindingDied(name: ComponentName?) {
+                // Android does not guarantee a later disconnect callback for a dead binding.
+                handleBindingLoss(attempt)
+            }
+
+            @RequiresApi(Build.VERSION_CODES.P)
+            override fun onNullBinding(name: ComponentName?) {
+                // A null service binder is terminal for this bind attempt.
+                handleBindingLoss(attempt)
             }
         }
 
@@ -154,6 +163,15 @@ class TetherClient(context: Context) {
         } catch (failure: Throwable) {
             invalidateAttempt(attempt, remove = true)
             throw failure
+        }
+    }
+
+    private fun handleBindingLoss(attempt: BindAttempt) {
+        synchronized(this) {
+            if (!attempts.isActive(attempt)) return
+            val wasBound = remote != null || deathRecipient != null
+            invalidateAttempt(attempt, remove = true)
+            if (wasBound) onServiceLost?.invoke()
         }
     }
 

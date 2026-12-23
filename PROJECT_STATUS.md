@@ -748,3 +748,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Corrected the second admission check in binding installation to use the live receive-worker reservation count as well. The pre-socket check and post-socket race check now enforce the same cap, including retired workers that have not exited yet.
 - This prevents concurrent socket creation from bypassing the 128-worker limit after a prior binding has been removed from the map but its reader goroutine still owns a buffer.
 - Exact-HEAD Go tests and Android packaging are still pending.
+
+
+### Shizuku binding lifecycle hardening — 2026-12-24
+
+- Extended the Shizuku ServiceConnection handling to cover Android terminal onBindingDied and onNullBinding callbacks, in addition to the existing onServiceDisconnected path.
+- All terminal callbacks now use one idempotent invalidation path. A stale callback cannot invalidate a newer binding attempt, and an established lost helper notifies the Hotspot screen so the user can reconnect.
+- API-level annotations preserve compatibility with minSdk 24 while handling the newer framework callbacks where available.
+- Source is committed; Android Kotlin compilation and lint must verify the exact signatures and API guards.
