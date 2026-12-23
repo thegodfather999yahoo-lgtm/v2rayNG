@@ -809,3 +809,20 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 
 ### Verification status
 - Changes are source-reviewed and committed on `hotspot-shizzi`; no local Go 1.27/Android SDK build environment is available here, and GitHub Actions has not reported an exact-HEAD run. Do not claim tests, lint, APK assembly, or POCO X4 GT runtime tests until their actual results are present.
+
+
+## Cross-module review — 2026-12-24
+
+### Network handover concurrency
+- Found external callbacks running while holding the NetworkMonitor state monitor. The handover callback can restart the core and re-enter service lifecycle code, so invoking it under that lock could block network callbacks and teardown.
+- Moved underlying-network publication and core handover work outside the state monitor. Added a generation fence for underlying-network updates, plus separate reentrant callback locks so unregister marks the monitor inactive first and waits for already-running external work without holding the state lock.
+- Added tests for stale capabilities, stale handovers, and callbacks arriving after unregister.
+
+### Full-tunnel routing compatibility note
+- The current CoreVpnService deliberately routes every application except v2rayNG itself through the VPN, matching the requirement that all apps use the VPN.
+- The existing Per-app Proxy drawer destination still exists, but its selections are currently bypassed by this full-tunnel policy. This is a visible feature/UI mismatch that must be resolved before release: either make full-tunnel conditional on Hotspot activity or hide/disable per-app selection while full-tunnel is mandatory. No silent reversal was made during this audit.
+
+### Latest build verification
+- The latest branch head after this review is expected to contain the NetworkMonitor source and policy tests. GitHub Actions has not reported a run for the recent code commits; a manually dispatched build is not exposed by the current GitHub connection.
+- Local environment has Java 21 but only Go 1.23.2, with no Gradle or Android SDK and no direct GitHub network connectivity. The configured build requires Go 1.27.0 plus Android SDK/NDK, so no local APK build or test run is claimed.
+- The workflow now labels validation runs with the exact commit SHA and executes Go formatting, race tests, vet, Android unit tests, Kotlin compilation, lint, ARM64 APK assembly, and native ABI/minSdk checks. Actual execution remains pending.
