@@ -770,3 +770,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The Hotspot screen now permits Start only from IDLE. An ERROR/STARTING/STOPPING session must be refreshed or explicitly stopped before another start is attempted.
 - This matches the engine's existing refusal to start while prior TUN/TestNetwork resources are still owned, avoiding repeated start attempts that could never succeed.
 - No change to connection routing or VPN behavior.
+
+
+### Hotspot daemon cleanup lifecycle — 2026-12-24
+
+- Added an explicit cleanupPending field to the helper status. It is true while the engine still owns TUN/TestNetwork/datapath resources or the Wi-Fi downstream may still be active.
+- The generic TetherService error status conservatively reports cleanupPending=true because it cannot prove the engine released its resources.
+- HotspotActivity now retains the daemon only when cleanupPending is true. An ERROR state with confirmed cleanup can be removed safely; a lost binder or uncertain cleanup remains retained for recovery.
+- This reduces unnecessary background helper lifetime without sacrificing the fail-closed cleanup retry path.
+- Source is committed; Android compilation and lifecycle/device checks remain necessary.

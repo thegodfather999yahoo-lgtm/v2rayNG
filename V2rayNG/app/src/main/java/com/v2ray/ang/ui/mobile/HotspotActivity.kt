@@ -39,6 +39,7 @@ class HotspotActivity : BaseComponentActivity() {
     private var sessionDetail by mutableStateOf("Connect the phone VPN before starting Hotspot.")
     private var dnsServers by mutableStateOf("")
     private var busy by mutableStateOf(false)
+    private var cleanupPending by mutableStateOf(false)
     private lateinit var stateObserver: ShizukuStateObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +47,7 @@ class HotspotActivity : BaseComponentActivity() {
         tetherClient.onServiceLost = {
             runOnUiThread {
                 sessionState = "ERROR"
+                cleanupPending = true
                 sessionDetail = "Shizuku helper disconnected. Check Shizuku and retry."
             }
         }
@@ -64,7 +66,7 @@ class HotspotActivity : BaseComponentActivity() {
         tetherClient.onServiceLost = null
         // Remove an idle helper to avoid keeping a daemon process alive unnecessarily.
         // Keep a non-idle helper alive so its VPN-loss guard and cleanup retry can finish.
-        tetherClient.unbind(remove = sessionState == "IDLE")
+        tetherClient.unbind(remove = !cleanupPending)
         super.onDestroy()
     }
 
@@ -149,6 +151,7 @@ class HotspotActivity : BaseComponentActivity() {
     private fun applyStatus(raw: String) {
         val json = JSONObject(raw)
         sessionState = json.optString("state", "UNKNOWN")
+        cleanupPending = json.optBoolean("cleanupPending", sessionState != "IDLE")
         sessionDetail = json.optString("detail", "No status detail")
     }
 }

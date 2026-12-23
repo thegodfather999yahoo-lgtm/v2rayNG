@@ -169,6 +169,9 @@ internal class VpnHotspotEngine(private val context: Context) {
         put("detail", detail)
         put("engineReady", isPlatformSupported())
         put("vpnBound", boundVpnHandle != 0L && isRunning)
+        // Keep the daemon only while a downstream or an owned protected resource
+        // still needs cleanup. ERROR alone does not mean cleanup is pending.
+        put("cleanupPending", hasOwnedResources() || downstreamMayBeUp)
         put("interface", interfaceName ?: org.json.JSONObject.NULL)
     }.toString()
 

@@ -108,6 +108,8 @@ class TetherService : ITetherService.Stub() {
         put("state", "ERROR")
         put("detail", detail)
         put("engineReady", HotspotServicePolicy.isEngineApiSupported(Build.VERSION.SDK_INT))
+        // If helper status itself failed, cleanup cannot be certified safe.
+        put("cleanupPending", true)
         put("logging", loggingEnabled)
         put("contractVersion", CONTRACT_VERSION)
     }.toString()
