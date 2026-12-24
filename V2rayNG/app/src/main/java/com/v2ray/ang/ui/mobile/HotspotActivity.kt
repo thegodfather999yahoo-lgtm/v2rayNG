@@ -28,6 +28,7 @@ import dev.shizzi.ShizukuGate
 import dev.shizzi.ShizukuState
 import dev.shizzi.ShizukuStateObserver
 import dev.shizzi.TetherClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -156,6 +157,8 @@ class HotspotActivity : BaseComponentActivity() {
             busy = true
             try {
                 applyStatus(operation())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Throwable) {
                 sessionState = "ERROR"
                 // A failed RPC leaves helper cleanup state unknown; retain the daemon
