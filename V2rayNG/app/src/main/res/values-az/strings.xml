@@ -618,4 +618,18 @@
     <string name="hotspot_shizuku_ready_root">Hazır (root)</string>
     <string name="hotspot_shizuku_ready_adb">Hazır (ADB)</string>
     <string name="hotspot_detail_unavailable">Vəziyyət təfərrüatları mövcud deyil</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">VPN Hotspot</string>
+    <string name="hotspot_description">Telefonun aktiv v2rayNG VPN bağlantısını bu Wi-Fi qaynar nöqtəsinə qoşulan cihazlarla paylaşın.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Shizuku icazəsi ver</string>
+    <string name="hotspot_vpn_required">Əvvəlcə v2rayNG VPN-ə qoşulun. Aktiv VPN olmadan Hotspot başladılmayacaq.</string>
+    <string name="hotspot_dns_label">Qoşulan cihazlar üçün DNS (istəyə görə)</string>
+    <string name="hotspot_dns_hint">Yalnız IPv4 ünvanları; bir neçə DNS serverini vergüllə ayırın. Boş saxlasanız VPN DNS-i istifadə olunur.</string>
+    <string name="hotspot_status">Hotspot vəziyyəti: %1$s</string>
+    <string name="hotspot_start">VPN Hotspot-u başlat</string>
+    <string name="hotspot_stop">Hotspot-u dayandır</string>
+    <string name="hotspot_refresh">Vəziyyəti yenilə</string>
+    <string name="hotspot_safety_note">VPN kəsilərsə və ya dəyişərsə, köməkçi Wi-Fi paylaşımını dayandırır. Dayandırıldığı təsdiqlənməzsə, adi internetə keçidin qarşısını almaq üçün qorunan marşrutlaşdırma resursları saxlanılır.</string>
 </resources>
