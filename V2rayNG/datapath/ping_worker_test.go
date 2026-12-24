@@ -19,7 +19,11 @@ func TestPingWorkerWaitWaitsForActiveEcho(t *testing.T) {
 	)
 
 	forwarder.dispatch(echoRequest{})
-	<-started
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("ping echo worker did not start")
+	}
 	forwarder.close()
 
 	waitReturned := make(chan struct{})
