@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `e61d29dcdb23a3a03d252d420368882ab5125806`
-- Status: **Reliability hardening is in progress. Source and regression-test changes are committed, but the latest branch HEAD still has no verified Android build, JVM test, or physical-device validation.**
+- Current recorded branch HEAD before this log update: `4650478a21ec194bf0b36433232b49535cad12e9`
+- Status: **Reliability and Hotspot localization hardening is in progress. Source and regression-test changes are committed, but no successful Android build or exact-code-HEAD CI run verifies the current code; no physical-device validation has been run.**
 - Last updated: 2026-12-24
-- Latest continuation: fixed custom Xray configuration cleanup so it removes both inbound and outbound traffic counters. Added regression assertions for all four counters while retaining unrelated user-stat and policy-level data. Source/test commit: `e61d29dcdb23a3a03d252d420368882ab5125806`. No tests have run on this commit yet.
+- Latest continuation: fixed custom Xray traffic-counter cleanup, added a fail-closed gate for delayed Android tether-start callbacks, added an ICMP worker shutdown barrier, and completed Hotspot screen/status localization across all 13 configured locales. A standalone Kotlin/JVM harness passed the tether-start gate cases and 2,000 concurrent cleanup race iterations; Android/Go CI and device validation remain outstanding. Latest source commit: `22bdee649b07cf01107fed7464a88f4252e061a2`; latest locale-resource commit: `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
 ---
 
@@ -926,3 +926,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Rechecked all 27 Hotspot screen/status keys in every configured locale. Each key exists exactly once in all 13 files; no keys are missing or duplicated, both existing `%1$s` placeholders are preserved, and all resource files retain their closing resource tag.
 - Updated HotspotActivity.runOperation to rethrow CancellationException before handling ordinary failures. Lifecycle cancellation is no longer swallowed and misreported as an RPC error.
 - Cancellation fix commit: `22bdee649b07cf01107fed7464a88f4252e061a2`. Full-screen translations were committed as locale-specific updates, ending with `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
+
+
+### Final continuation verification — 2026-12-24
+- Re-ran an isolated Kotlin/JVM compile and runtime harness using the committed `TetherStartGate` implementation and Java 21. **Passed:** timeout retention, late-start publication ordering, on-time completion, synchronous failure completion, and 2,000 concurrent callback-vs-cleanup race iterations.
+- Re-verified all 27 Hotspot screen/status resource keys across the 13 configured locales: every key appears exactly once, no key is missing or duplicated, both `%1$s` placeholders are present, and all resource files close with `</resources>`.
+- Re-fetched `HotspotActivity.kt` after the cancellation fix and confirmed `CancellationException` is rethrown before generic RPC failures are converted into ERROR state.
+- **Not run:** Android Gradle/JUnit tests, Kotlin Android compilation, Android lint, ARM64 APK assembly, Go race tests, Go vet/gofmt, and physical-device Hotspot testing. The current environment does not contain Gradle or Android SDK; installed Go is 1.23.2 while the workflow pins 1.27.0; no device runner is available.
+- GitHub Actions currently has no run associated with the latest branch code/resource commits. The linked GitHub connection does not expose a workflow-dispatch action. This remains an external CI execution blocker, not a passing build.
+- No changes were made to `master`; no APK was generated or published.
