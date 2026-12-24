@@ -620,4 +620,18 @@
     <string name="hotspot_shizuku_ready_root">Готово (root)</string>
     <string name="hotspot_shizuku_ready_adb">Готово (ADB)</string>
     <string name="hotspot_detail_unavailable">Сведения о состоянии недоступны</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">VPN-точка доступа</string>
+    <string name="hotspot_description">Поделитесь активным VPN-подключением v2rayNG телефона с устройствами, подключёнными к этой точке доступа Wi-Fi.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Предоставить разрешение Shizuku</string>
+    <string name="hotspot_vpn_required">Сначала подключите VPN v2rayNG. Точка доступа не запустится без активного VPN.</string>
+    <string name="hotspot_dns_label">DNS для подключённых устройств (необязательно)</string>
+    <string name="hotspot_dns_hint">Только IPv4-адреса; несколько DNS-серверов разделяйте запятыми. Оставьте поле пустым, чтобы использовать DNS VPN.</string>
+    <string name="hotspot_status">Состояние точки доступа: %1$s</string>
+    <string name="hotspot_start">Запустить VPN-точку доступа</string>
+    <string name="hotspot_stop">Остановить точку доступа</string>
+    <string name="hotspot_refresh">Обновить состояние</string>
+    <string name="hotspot_safety_note">При отключении или смене VPN вспомогательная служба отключает Wi-Fi-раздачу. Если отключение нельзя подтвердить, защищённые ресурсы маршрутизации сохраняются, чтобы трафик не перешёл на обычный интернет.</string>
 </resources>
