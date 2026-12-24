@@ -597,4 +597,21 @@
     <string name="action_more">Thêm</string>
     <string name="action_clear">Xoá</string>
     <string name="connection_connected_tv">Đã kết nối</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">Không hoạt động</string>
+    <string name="hotspot_state_starting">Đang khởi động</string>
+    <string name="hotspot_state_active">Đang hoạt động</string>
+    <string name="hotspot_state_stopping">Đang dừng</string>
+    <string name="hotspot_state_error">Lỗi</string>
+    <string name="hotspot_state_unknown">Trạng thái không xác định</string>
+    <string name="hotspot_initial_detail">Hãy kết nối VPN trên điện thoại trước khi bật Điểm phát sóng.</string>
+    <string name="hotspot_helper_disconnected_detail">Kết nối với dịch vụ Shizuku đã bị ngắt. Hãy kiểm tra Shizuku và thử lại.</string>
+    <string name="hotspot_permission_request_failed">Không thể yêu cầu quyền Shizuku.</string>
+    <string name="hotspot_shizuku_not_installed">Chưa cài đặt</string>
+    <string name="hotspot_shizuku_not_running">Chưa chạy</string>
+    <string name="hotspot_shizuku_permission_required">Cần cấp quyền</string>
+    <string name="hotspot_shizuku_ready_root">Sẵn sàng (root)</string>
+    <string name="hotspot_shizuku_ready_adb">Sẵn sàng (ADB)</string>
+    <string name="hotspot_detail_unavailable">Không có thông tin trạng thái</string>
 </resources>
