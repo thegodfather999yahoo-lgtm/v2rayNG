@@ -36,7 +36,7 @@ class HotspotActivity : BaseComponentActivity() {
     private val tetherClient by lazy { TetherClient(applicationContext) }
     private var shizukuState by mutableStateOf<ShizukuState>(ShizukuState.NotInstalled)
     private var sessionState by mutableStateOf("IDLE")
-    private var sessionDetail by mutableStateOf("Connect the phone VPN before starting Hotspot.")
+    private var sessionDetail by mutableStateOf("")
     private var dnsServers by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var cleanupPending by mutableStateOf(false)
@@ -44,11 +44,12 @@ class HotspotActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        sessionDetail = getString(R.string.hotspot_initial_detail)
         tetherClient.onServiceLost = {
             runOnUiThread {
                 sessionState = "ERROR"
                 cleanupPending = true
-                sessionDetail = "Shizuku helper disconnected. Check Shizuku and retry."
+                sessionDetail = getString(R.string.hotspot_helper_disconnected_detail)
             }
         }
         stateObserver = ShizukuStateObserver(this) { state ->
@@ -86,7 +87,9 @@ class HotspotActivity : BaseComponentActivity() {
                 Button(
                     onClick = {
                         runCatching { ShizukuGate.requestPermission() }
-                            .onFailure { sessionDetail = it.message ?: "Could not request Shizuku permission." }
+                            .onFailure {
+                                sessionDetail = it.message ?: getString(R.string.hotspot_permission_request_failed)
+                            }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.hotspot_grant_permission)) }
@@ -101,7 +104,7 @@ class HotspotActivity : BaseComponentActivity() {
                 singleLine = true,
                 enabled = sessionState != "ACTIVE" && !busy,
             )
-            Text(stringResource(R.string.hotspot_status, sessionState))
+            Text(stringResource(R.string.hotspot_status, sessionStateLabel(sessionState)))
             Text(sessionDetail)
             Button(
                 onClick = { runOperation { tetherClient.start(dnsServers = dnsServers) } },
@@ -122,11 +125,25 @@ class HotspotActivity : BaseComponentActivity() {
     }
 
     private fun shizukuLabel(state: ShizukuState): String = when (state) {
-        ShizukuState.NotInstalled -> "Not installed"
-        ShizukuState.NotRunning -> "Not running"
-        ShizukuState.PermissionRequired -> "Permission required"
-        is ShizukuState.Ready -> if (state.isRoot) "Ready (root)" else "Ready (ADB)"
+        ShizukuState.NotInstalled -> getString(R.string.hotspot_shizuku_not_installed)
+        ShizukuState.NotRunning -> getString(R.string.hotspot_shizuku_not_running)
+        ShizukuState.PermissionRequired -> getString(R.string.hotspot_shizuku_permission_required)
+        is ShizukuState.Ready -> getString(
+            if (state.isRoot) R.string.hotspot_shizuku_ready_root
+            else R.string.hotspot_shizuku_ready_adb
+        )
     }
+
+    private fun sessionStateLabel(state: String): String = getString(
+        when (state.uppercase()) {
+            "IDLE" -> R.string.hotspot_state_idle
+            "STARTING" -> R.string.hotspot_state_starting
+            "ACTIVE" -> R.string.hotspot_state_active
+            "STOPPING" -> R.string.hotspot_state_stopping
+            "ERROR" -> R.string.hotspot_state_error
+            else -> R.string.hotspot_state_unknown
+        }
+    )
 
     private fun refreshStatus() {
         if (shizukuState !is ShizukuState.Ready) return
@@ -155,6 +172,7 @@ class HotspotActivity : BaseComponentActivity() {
         val json = JSONObject(raw)
         sessionState = json.optString("state", "UNKNOWN")
         cleanupPending = json.optBoolean("cleanupPending", sessionState != "IDLE")
-        sessionDetail = json.optString("detail", "No status detail")
+        sessionDetail = json.optString("detail").takeIf(String::isNotBlank)
+            ?: getString(R.string.hotspot_detail_unavailable)
     }
 }
