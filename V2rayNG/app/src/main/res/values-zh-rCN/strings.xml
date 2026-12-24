@@ -614,4 +614,18 @@
     <string name="hotspot_shizuku_ready_root">已就绪（root）</string>
     <string name="hotspot_shizuku_ready_adb">已就绪（ADB）</string>
     <string name="hotspot_detail_unavailable">暂无状态详情</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">VPN 热点</string>
+    <string name="hotspot_description">将手机上正在使用的 v2rayNG VPN 连接共享给连接到此 Wi-Fi 热点的设备。</string>
+    <string name="hotspot_shizuku_state">Shizuku：%1$s</string>
+    <string name="hotspot_grant_permission">授予 Shizuku 权限</string>
+    <string name="hotspot_vpn_required">请先连接 v2rayNG VPN。没有活动的 VPN 时不会启动热点。</string>
+    <string name="hotspot_dns_label">客户端 DNS（可选）</string>
+    <string name="hotspot_dns_hint">仅支持 IPv4 地址；多个 DNS 服务器请用逗号分隔。留空则使用 VPN DNS。</string>
+    <string name="hotspot_status">热点状态：%1$s</string>
+    <string name="hotspot_start">启动 VPN 热点</string>
+    <string name="hotspot_stop">停止热点</string>
+    <string name="hotspot_refresh">刷新状态</string>
+    <string name="hotspot_safety_note">VPN 断开或切换时，辅助服务会关闭 Wi-Fi 共享。如果无法确认热点已关闭，将保留受保护的路由资源，以防流量回退到普通网络。</string>
 </resources>
