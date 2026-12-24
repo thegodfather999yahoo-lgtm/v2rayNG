@@ -527,4 +527,18 @@
     <string name="hotspot_shizuku_ready_root">چمتو (root)</string>
     <string name="hotspot_shizuku_ready_adb">چمتو (ADB)</string>
     <string name="hotspot_detail_unavailable">د حالت معلومات نشته</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">د VPN هټ‌سپټ</string>
+    <string name="hotspot_description">د تلیفون فعاله v2rayNG VPN اړیکه له هغو وسیلو سره شریکه کړئ چې دې Wi-Fi هټ‌سپټ ته نښتي دي.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Shizuku ته اجازه ورکړئ</string>
+    <string name="hotspot_vpn_required">لومړی د v2rayNG VPN وصل کړئ. له فعال VPN پرته هټ‌سپټ نه چلېږي.</string>
+    <string name="hotspot_dns_label">د نښلول شوو وسیلو DNS (اختیاري)</string>
+    <string name="hotspot_dns_hint">یوازې IPv4 پتې؛ د څو DNS سرورونو ترمنځ کامه وکاروئ. تش یې پرېږدئ چې د VPN DNS وکارول شي.</string>
+    <string name="hotspot_status">د هټ‌سپټ حالت: %1$s</string>
+    <string name="hotspot_start">VPN هټ‌سپټ پیل کړئ</string>
+    <string name="hotspot_stop">هټ‌سپټ ودروئ</string>
+    <string name="hotspot_refresh">حالت تازه کړئ</string>
+    <string name="hotspot_safety_note">که VPN پرې شي یا بدل شي، مرستندویه خدمت د Wi-Fi شریکول بندوي. که بندېدل تایید نه شي، خوندي مسیر جوړونې سرچینې ساتل کېږي څو ترافیک عادي انټرنېټ ته ولاړ نه شي.</string>
 </resources>
