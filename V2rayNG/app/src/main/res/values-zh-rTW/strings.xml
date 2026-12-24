@@ -597,4 +597,21 @@
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已連線</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">未啟動</string>
+    <string name="hotspot_state_starting">正在啟動</string>
+    <string name="hotspot_state_active">已啟動</string>
+    <string name="hotspot_state_stopping">正在停止</string>
+    <string name="hotspot_state_error">錯誤</string>
+    <string name="hotspot_state_unknown">未知狀態</string>
+    <string name="hotspot_initial_detail">啟動熱點前，請先連接手機上的 VPN。</string>
+    <string name="hotspot_helper_disconnected_detail">Shizuku 輔助服務已中斷。請檢查 Shizuku 後再試一次。</string>
+    <string name="hotspot_permission_request_failed">無法要求 Shizuku 權限。</string>
+    <string name="hotspot_shizuku_not_installed">尚未安裝</string>
+    <string name="hotspot_shizuku_not_running">尚未執行</string>
+    <string name="hotspot_shizuku_permission_required">需要授權</string>
+    <string name="hotspot_shizuku_ready_root">已就緒（root）</string>
+    <string name="hotspot_shizuku_ready_adb">已就緒（ADB）</string>
+    <string name="hotspot_detail_unavailable">沒有可用的狀態詳細資料</string>
 </resources>
