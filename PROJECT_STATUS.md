@@ -865,3 +865,31 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` for the same environment limitation.
 - **Not run:** Go race tests, `go vet`, and physical-device Hotspot scenarios; no matching exact-HEAD Actions result or Android device execution is available at this point.
 - The existing full-tunnel vs Per-app Proxy drawer mismatch remains an open release issue. The full-tunnel policy was not weakened.
+
+
+## Additional fail-closed and shutdown hardening — 2026-12-24
+
+### Asynchronous Android tether-start timeout
+- Found a cleanup race in `VpnHotspotEngine.startWifiTethering`: after the 15-second callback wait timed out, a later `onTetheringStarted` callback could still bring Wi-Fi up after an earlier "down" observation. Releasing the TestNetwork and its preference before that late callback could expose the downstream to the physical underlay.
+- Added `TetherStartGate`. A timeout marks the start request pending rather than treating it as failed; the gate clears only after the framework reports a terminal started/failed result or synchronous invocation failure.
+- A late success publishes `downstreamMayBeUp=true` before the pending gate is cleared. Resource-release permission reads that downstream state while holding the same gate lock, avoiding a stale-state snapshot race.
+- The pending gate is counted as an owned resource, so the Shizuku helper remains alive and cleanup retries continue while the framework result is unresolved. If the callback never arrives, protected resources are intentionally retained (fail-closed) rather than being released on an ambiguous state.
+- Added four JVM regression cases for timeout retention, late success ordering, on-time success, and synchronous failure.
+- Commits: `ef193ab453fa28f9066f22490bf7b0be64569703`, `f0aad2dff31f00b73b90014f4dedda2a1978ce85`, and `d31ca3f7fb35f237943fe3ef2bc865e26817d7a6`.
+
+### ICMP worker shutdown barrier
+- The ping forwarder previously prevented writes to a closed/reused TUN fd, but `Session.Stop` did not wait for in-flight ICMP echo goroutines and their sockets to finish.
+- Added a WaitGroup reservation under the same mutex used by `close()`, so no ping worker can be added after shutdown closes the forwarder.
+- `Session.Stop` now closes the ping forwarder, closes the gVisor stack, and waits for ping workers before the owner tears down the TestNetwork/TUN resources. Echo waits retain their existing bounded three-second timeout.
+- Added tests that wait for an active echo to exit and verify new work is rejected after close.
+- Commits: `380c107ef9585bd2ca86db971c42b5044895e4bb` and follow-up signature correction `fee43c787312ad91e9c4583d3c604955f5b57aa4`.
+
+### Verification and remaining blockers
+- A standalone Kotlin compile/runtime harness was run with the available Kotlin compiler and Java 21 for the `TetherStartGate` logic. It passed checks for unresolved timeout retention, late success ordering, late failure completion, and the cleanup gate. This is not the Android Gradle/JUnit test suite.
+- **Not run:** `TetherStartGateTest` and the complete `:app:testPlaystoreDebugUnitTest`; Gradle and the Android SDK are not installed in the current execution environment.
+- **Not run:** `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`; same environment blocker.
+- **Not run:** `go test -race ./... -count=1`, `go vet ./...`, and Go formatting validation. The available Go toolchain is 1.23.2, while the branch workflow pins Go 1.27.0.
+- **Not run:** physical Hotspot start/stop, VPN-loss, late-callback, ICMP, and MIUI/POCO X4 GT scenarios. No Android device execution channel is available.
+- GitHub Actions query for exact code HEAD `fee43c787312ad91e9c4583d3c604955f5b57aa4` returned zero runs and zero combined status checks. No workflow-dispatch action is exposed by the linked GitHub connection.
+- The UI-scoped `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` does not exist on this branch or upstream master; therefore the full-tunnel vs Per-app Proxy drawer mismatch remains unmodified pending the required UI instruction file.
+- No changes were made to `master`. No APK is claimed or published.
