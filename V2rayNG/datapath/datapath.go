@@ -102,6 +102,10 @@ func (s *Session) Stop() {
 		// Closing the stack unblocks UDP endpoints; wait for their workers and buffers.
 		s.udp.wait()
 	}
+	if s.ping != nil {
+		// Echo sockets have a bounded timeout; wait until they close before releasing TestNetwork.
+		s.ping.wait()
+	}
 	if s.tcp != nil {
 		// Closing the stack unblocks TCP relays; wait before returning to the TUN owner.
 		s.tcp.wait()

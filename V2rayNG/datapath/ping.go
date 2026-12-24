@@ -54,9 +54,10 @@ type pingForwarder struct {
 	echo     echoFunc
 	write    func(packet []byte) error
 	inFlight chan struct{}
+	workers  sync.WaitGroup
 
-	// mu fences writes against close: write targets a raw TUN fd number that
-	// may be reused once the session stops.
+	// mu fences writes and worker reservations against close: write targets a raw
+	// TUN fd number that may be reused once the session stops.
 	mu       sync.RWMutex
 	isClosed bool
 }
@@ -116,13 +117,23 @@ func readEchoRequest(id stack.TransportEndpointID, pkt *stack.PacketBuffer) (ech
 // dispatch echoes request upstream in the background, or drops it over the
 // in-flight cap, as a congested path would.
 func (f *pingForwarder) dispatch(request echoRequest) {
-	select {
-	case f.inFlight <- struct{}{}:
-	default:
+	f.mu.Lock()
+	if f.isClosed {
+		f.mu.Unlock()
 		return
 	}
+	select {
+	case f.inFlight <- struct{}{}:
+		// Reserve under mu: close() takes the same lock before wait() begins.
+		f.workers.Add(1)
+	default:
+		f.mu.Unlock()
+		return
+	}
+	f.mu.Unlock()
 
 	go func() {
+		defer f.workers.Done()
 		defer func() { <-f.inFlight }()
 		// A failed echo goes unanswered, as a lost reply would on a real path.
 		_ = f.relay(request)
@@ -160,7 +171,13 @@ func (f *pingForwarder) close() {
 	f.mu.Unlock()
 }
 
-func (f *pingForwarder) hasClosed() bool {
+// wait returns only after every reserved echo socket and worker has exited.
+// Call close() first so no new worker can race with WaitGroup.Wait().
+func (f *pingForwarder) wait() {
+	f.workers.Wait()
+}
+
+func (f *pingForwarder) hasClosed() {
 	f.mu.RLock()
 	defer f.mu.RUnlock()
 	return f.isClosed
