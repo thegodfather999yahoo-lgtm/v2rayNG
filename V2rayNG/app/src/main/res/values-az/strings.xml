@@ -601,4 +601,21 @@
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">Boşda</string>
+    <string name="hotspot_state_starting">Başladılır</string>
+    <string name="hotspot_state_active">Aktiv</string>
+    <string name="hotspot_state_stopping">Dayandırılır</string>
+    <string name="hotspot_state_error">Xəta</string>
+    <string name="hotspot_state_unknown">Naməlum vəziyyət</string>
+    <string name="hotspot_initial_detail">Hotspot-u başlatmazdan əvvəl telefonda VPN bağlantısını aktiv edin.</string>
+    <string name="hotspot_helper_disconnected_detail">Shizuku köməkçisi ilə əlaqə kəsildi. Shizuku-nu yoxlayın və yenidən cəhd edin.</string>
+    <string name="hotspot_permission_request_failed">Shizuku icazəsini istəmək mümkün olmadı.</string>
+    <string name="hotspot_shizuku_not_installed">Quraşdırılmayıb</string>
+    <string name="hotspot_shizuku_not_running">İşləmir</string>
+    <string name="hotspot_shizuku_permission_required">İcazə tələb olunur</string>
+    <string name="hotspot_shizuku_ready_root">Hazır (root)</string>
+    <string name="hotspot_shizuku_ready_adb">Hazır (ADB)</string>
+    <string name="hotspot_detail_unavailable">Vəziyyət təfərrüatları mövcud deyil</string>
 </resources>
