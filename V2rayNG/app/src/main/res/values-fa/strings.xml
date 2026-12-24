@@ -599,4 +599,21 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">متصل است</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">غیرفعال</string>
+    <string name="hotspot_state_starting">در حال شروع</string>
+    <string name="hotspot_state_active">فعال</string>
+    <string name="hotspot_state_stopping">در حال توقف</string>
+    <string name="hotspot_state_error">خطا</string>
+    <string name="hotspot_state_unknown">وضعیت نامشخص</string>
+    <string name="hotspot_initial_detail">پیش از روشن کردن هات‌اسپات، VPN گوشی را وصل کنید.</string>
+    <string name="hotspot_helper_disconnected_detail">ارتباط دستیار Shizuku قطع شد. Shizuku را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="hotspot_permission_request_failed">درخواست مجوز Shizuku انجام نشد.</string>
+    <string name="hotspot_shizuku_not_installed">نصب نشده</string>
+    <string name="hotspot_shizuku_not_running">در حال اجرا نیست</string>
+    <string name="hotspot_shizuku_permission_required">مجوز لازم است</string>
+    <string name="hotspot_shizuku_ready_root">آماده (root)</string>
+    <string name="hotspot_shizuku_ready_adb">آماده (ADB)</string>
+    <string name="hotspot_detail_unavailable">جزئیات وضعیت در دسترس نیست</string>
 </resources>
