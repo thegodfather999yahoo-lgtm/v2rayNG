@@ -516,7 +516,7 @@ internal class VpnHotspotEngine(private val context: Context) {
      * The retry worker can then retry the exact resource instead of losing its handle.
      */
     private fun releaseResources(): Boolean {
-        if (!tetherStartGate.canReleaseResources(downstreamMayBeUp)) {
+        if (!tetherStartGate.canReleaseResources { downstreamMayBeUp }) {
             Log.w(TAG, "Tethering start is unresolved or downstream may still be active; retaining protected TestNetwork resources")
             return false
         }

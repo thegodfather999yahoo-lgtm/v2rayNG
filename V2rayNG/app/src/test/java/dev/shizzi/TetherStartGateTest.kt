@@ -14,7 +14,7 @@ class TetherStartGateTest {
         gate.markTimedOut()
 
         assertTrue(gate.isPending())
-        assertFalse(gate.canReleaseResources(downstreamMayBeUp = false))
+        assertFalse(gate.canReleaseResources { false })
         assertFalse(gate.complete(started = false))
         assertFalse(gate.isPending())
     }
@@ -34,8 +34,8 @@ class TetherStartGateTest {
         assertTrue(lateStart)
         assertTrue(downstreamMayBeUp)
         assertFalse(gate.isPending())
-        assertFalse(gate.canReleaseResources(downstreamMayBeUp))
-        assertTrue(gate.canReleaseResources(downstreamMayBeUp = false))
+        assertFalse(gate.canReleaseResources { downstreamMayBeUp })
+        assertTrue(gate.canReleaseResources { false })
     }
 
     @Test

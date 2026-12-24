@@ -37,7 +37,7 @@ internal class TetherStartGate {
 
     fun isPending(): Boolean = synchronized(lock) { pending }
 
-    fun canReleaseResources(downstreamMayBeUp: Boolean): Boolean = synchronized(lock) {
-        !pending && !downstreamMayBeUp
+    fun canReleaseResources(isDownstreamMayBeUp: () -> Boolean): Boolean = synchronized(lock) {
+        !pending && !isDownstreamMayBeUp()
     }
 }
