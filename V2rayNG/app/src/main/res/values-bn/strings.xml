@@ -616,4 +616,18 @@
     <string name="hotspot_shizuku_ready_root">প্রস্তুত (root)</string>
     <string name="hotspot_shizuku_ready_adb">প্রস্তুত (ADB)</string>
     <string name="hotspot_detail_unavailable">অবস্থার বিবরণ পাওয়া যায়নি</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">VPN হটস্পট</string>
+    <string name="hotspot_description">এই Wi-Fi হটস্পটে সংযুক্ত ডিভাইসগুলোর সঙ্গে ফোনের সক্রিয় v2rayNG VPN সংযোগ ভাগ করুন।</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Shizuku অনুমতি দিন</string>
+    <string name="hotspot_vpn_required">প্রথমে v2rayNG VPN সংযোগ করুন। সক্রিয় VPN ছাড়া হটস্পট চালু হবে না।</string>
+    <string name="hotspot_dns_label">সংযুক্ত ডিভাইসের DNS (ঐচ্ছিক)</string>
+    <string name="hotspot_dns_hint">শুধু IPv4 ঠিকানা; একাধিক DNS সার্ভার কমা দিয়ে আলাদা করুন। ফাঁকা রাখলে VPN DNS ব্যবহার হবে।</string>
+    <string name="hotspot_status">হটস্পটের অবস্থা: %1$s</string>
+    <string name="hotspot_start">VPN হটস্পট চালু করুন</string>
+    <string name="hotspot_stop">হটস্পট বন্ধ করুন</string>
+    <string name="hotspot_refresh">অবস্থা রিফ্রেশ করুন</string>
+    <string name="hotspot_safety_note">VPN বিচ্ছিন্ন হলে বা বদলে গেলে সহায়ক Wi-Fi শেয়ারিং বন্ধ করে দেয়। বন্ধ হওয়া নিশ্চিত করা না গেলে সাধারণ ইন্টারনেটে ফিরে যাওয়া ঠেকাতে সুরক্ষিত রাউটিং রিসোর্স ধরে রাখা হয়।</string>
 </resources>
