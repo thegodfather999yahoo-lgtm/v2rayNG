@@ -177,7 +177,7 @@ func (f *pingForwarder) wait() {
 	f.workers.Wait()
 }
 
-func (f *pingForwarder) hasClosed() {
+func (f *pingForwarder) hasClosed() bool {
 	f.mu.RLock()
 	defer f.mu.RUnlock()
 	return f.isClosed
