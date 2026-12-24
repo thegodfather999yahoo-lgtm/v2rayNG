@@ -972,7 +972,13 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Queried `hotspot-shizzi` directly: exact branch HEAD is `ba8062c577b949e30a6710cf8ee2ac05f850a139`. The prior recorded HEAD `ce0f19dd9bc4c9131a9752630b9844bb6f685dd2` was stale.
 - Reconfirmed the app build configuration declares `minSdk = 24`; the dedicated `.github/workflows/hotspot-app-build.yml` builds a single combined Xray + Shizzi AAR, tests Go with race detection and vet, runs Android unit tests/Kotlin compilation/lint, assembles one ARM64 Play Store debug APK, and checks native libraries plus the APK minSdk.
 - Queried GitHub Actions for the exact HEAD using push-event workflow runs and combined commit status. **No runs and no status checks were returned.** This is not a successful build.
-- Found that the packaging workflow is configured to trigger on pushes to `hotspot-shizzi` when `PROJECT_STATUS.md` changes. This status-only commit is intended to request the exact-HEAD validation run; check the resulting run before claiming any test/build result.
+- Confirmed the packaging workflow is active and includes `PROJECT_STATUS.md` in its push path filter. The status-only commit `d917d9142d3778507a4e668d97790f08d678f1a4` did not create an Actions run; the connected GitHub integration exposes no workflow-dispatch operation, so exact-HEAD CI cannot be started from this session.
 - No production source, Xray, DNS, IPv6 path, ABI defaults, or UI files were changed in this continuation. No physical device is connected through the available tools.
 - **Not run:** Go formatting, `go test -race ./... -count=1`, `go vet ./...`, Gradle unit tests, Kotlin compilation, lint, ARM64 APK assembly, APK native-library inspection, and POCO X4 GT/MIUI runtime scenarios. The connected environment provides GitHub file operations but no checked-out Android/Go build runner or device session.
 - Remaining gates: obtain exact-HEAD CI results; fix any reproducible failures; then run Shizuku permission/binder-loss, hotspot start/stop, VPN-loss/reconnect, client-routing/no-leak, and MIUI device tests. Do not publish or describe an APK as install-ready before those checks pass.
+
+
+### CI trigger follow-up — 2026-12-24
+- Confirmed `.github/workflows/hotspot-app-build.yml` is active. Its path filter includes `PROJECT_STATUS.md`, but commit `d917d9142d3778507a4e668d97790f08d678f1a4` produced no workflow run and no combined status checks.
+- The connected GitHub toolset has no workflow-dispatch or arbitrary Actions API write operation. The workflow run therefore cannot be manually started from this session. A push-trigger assumption was not treated as a build result.
+- No code or test source was changed. No APK artifact exists for this exact HEAD in the Actions results queried.
