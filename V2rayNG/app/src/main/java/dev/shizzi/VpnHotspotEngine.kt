@@ -52,6 +52,7 @@ internal class VpnHotspotEngine(private val context: Context) {
     private var detail = "not started"
     private var boundVpnHandle = 0L
     private var preferTestNetworksEnabled = false
+    private val tetherStartGate = TetherStartGate()
     private var watcher: Thread? = null
 
     @Synchronized
@@ -331,9 +332,18 @@ internal class VpnHotspotEngine(private val context: Context) {
             arrayOf(callbackClass),
         ) { _, method, args ->
             when (method.name) {
-                "onTetheringStarted" -> completed.countDown()
+                "onTetheringStarted" -> {
+                    // A callback after our wait timed out means the platform may have
+                    // brought Wi-Fi up after cleanup began. Publish that fact before
+                    // releasing the pending gate so cleanup cannot drop TestNetwork.
+                    tetherStartGate.complete(started = true) {
+                        downstreamMayBeUp = true
+                    }
+                    completed.countDown()
+                }
                 "onTetheringFailed" -> {
                     failure.set(args?.firstOrNull()?.toString() ?: "unknown")
+                    tetherStartGate.complete(started = false)
                     completed.countDown()
                 }
             }
@@ -346,14 +356,23 @@ internal class VpnHotspotEngine(private val context: Context) {
             Executor::class.java,
             callbackClass,
         )
+        tetherStartGate.begin()
         try {
             startMethod.invoke(manager, request, executor, callback)
         } catch (invocation: InvocationTargetException) {
+            tetherStartGate.complete(started = false)
             throw invocation.targetException
+        } catch (failureToStart: Throwable) {
+            tetherStartGate.complete(started = false)
+            throw failureToStart
         }
 
-        check(completed.await(START_TETHERING_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-            "TetheringManager did not report a Wi-Fi hotspot start result"
+        if (!completed.await(START_TETHERING_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            // Keep the gate pending until the framework eventually reports success or
+            // failure. A down-looking dumpsys result alone cannot prove a timed-out
+            // asynchronous start request will not activate later.
+            tetherStartGate.markTimedOut()
+            error("TetheringManager did not report a Wi-Fi hotspot start result")
         }
         failure.get()?.let { error("TetheringManager rejected Wi-Fi tethering: $it") }
     }
@@ -497,6 +516,11 @@ internal class VpnHotspotEngine(private val context: Context) {
      * The retry worker can then retry the exact resource instead of losing its handle.
      */
     private fun releaseResources(): Boolean {
+        if (tetherStartGate.isPending()) {
+            Log.w(TAG, "Tethering start result is still pending; retaining protected TestNetwork resources")
+            return false
+        }
+
         try {
             datapath?.stop()
             datapath = null
@@ -589,7 +613,8 @@ internal class VpnHotspotEngine(private val context: Context) {
 
     private fun hasOwnedResources(): Boolean =
         tunInterface != null || lifetimeToken != null || tunDescriptor != null ||
-            testNetwork != null || keepAlive != null || datapath != null || preferTestNetworksEnabled
+            testNetwork != null || keepAlive != null || datapath != null || preferTestNetworksEnabled ||
+            tetherStartGate.isPending()
 
     companion object {
         private const val TAG = "ShizziVpnHotspot"
