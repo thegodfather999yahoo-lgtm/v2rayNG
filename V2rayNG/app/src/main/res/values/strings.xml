@@ -615,4 +615,21 @@
     <string name="hotspot_refresh">Refresh status</string>
     <string name="hotspot_safety_note">If the VPN disconnects or changes, the helper shuts down the Wi-Fi downstream. If shutdown cannot be verified, protected routing resources are retained to avoid falling back to ordinary internet.</string>
 
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">Idle</string>
+    <string name="hotspot_state_starting">Starting</string>
+    <string name="hotspot_state_active">Active</string>
+    <string name="hotspot_state_stopping">Stopping</string>
+    <string name="hotspot_state_error">Error</string>
+    <string name="hotspot_state_unknown">Unknown state</string>
+    <string name="hotspot_initial_detail">Connect the phone VPN before starting Hotspot.</string>
+    <string name="hotspot_helper_disconnected_detail">The Shizuku helper disconnected. Check Shizuku and try again.</string>
+    <string name="hotspot_permission_request_failed">Could not request Shizuku permission.</string>
+    <string name="hotspot_shizuku_not_installed">Not installed</string>
+    <string name="hotspot_shizuku_not_running">Not running</string>
+    <string name="hotspot_shizuku_permission_required">Permission required</string>
+    <string name="hotspot_shizuku_ready_root">Ready (root)</string>
+    <string name="hotspot_shizuku_ready_adb">Ready (ADB)</string>
+    <string name="hotspot_detail_unavailable">No status details available</string>
 </resources>
