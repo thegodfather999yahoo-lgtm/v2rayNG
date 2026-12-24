@@ -622,4 +622,21 @@
     <string name="hotspot_refresh">تحديث الحالة</string>
     <string name="hotspot_safety_note">عند انقطاع VPN أو تغيّره، توقف الخدمة نقطة اتصال Wi-Fi. وإذا تعذر التأكد من إيقافها، تحتفظ بموارد التوجيه المحمية لمنع الرجوع إلى الإنترنت العادي.</string>
 
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">متوقفة</string>
+    <string name="hotspot_state_starting">جارٍ التشغيل</string>
+    <string name="hotspot_state_active">نشطة</string>
+    <string name="hotspot_state_stopping">جارٍ الإيقاف</string>
+    <string name="hotspot_state_error">خطأ</string>
+    <string name="hotspot_state_unknown">حالة غير معروفة</string>
+    <string name="hotspot_initial_detail">اتصل بشبكة VPN على الهاتف قبل تشغيل نقطة الاتصال.</string>
+    <string name="hotspot_helper_disconnected_detail">انقطع اتصال مساعد Shizuku. تحقق من Shizuku ثم حاول مجدداً.</string>
+    <string name="hotspot_permission_request_failed">تعذّر طلب صلاحية Shizuku.</string>
+    <string name="hotspot_shizuku_not_installed">غير مثبت</string>
+    <string name="hotspot_shizuku_not_running">غير قيد التشغيل</string>
+    <string name="hotspot_shizuku_permission_required">الصلاحية مطلوبة</string>
+    <string name="hotspot_shizuku_ready_root">جاهز (Root)</string>
+    <string name="hotspot_shizuku_ready_adb">جاهز (ADB)</string>
+    <string name="hotspot_detail_unavailable">لا تتوفر تفاصيل للحالة</string>
 </resources>
