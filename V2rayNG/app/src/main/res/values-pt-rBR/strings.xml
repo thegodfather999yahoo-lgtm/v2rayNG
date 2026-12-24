@@ -615,4 +615,18 @@
     <string name="hotspot_shizuku_ready_root">Pronto (root)</string>
     <string name="hotspot_shizuku_ready_adb">Pronto (ADB)</string>
     <string name="hotspot_detail_unavailable">Detalhes do estado indisponíveis</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">Hotspot VPN</string>
+    <string name="hotspot_description">Compartilhe a conexão VPN ativa do v2rayNG do telefone com os dispositivos conectados a este ponto de acesso Wi-Fi.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Conceder permissão ao Shizuku</string>
+    <string name="hotspot_vpn_required">Conecte primeiro a VPN do v2rayNG. O Hotspot não inicia sem uma VPN ativa.</string>
+    <string name="hotspot_dns_label">DNS dos dispositivos (opcional)</string>
+    <string name="hotspot_dns_hint">Somente endereços IPv4; separe vários servidores DNS com vírgulas. Deixe vazio para usar o DNS da VPN.</string>
+    <string name="hotspot_status">Estado do Hotspot: %1$s</string>
+    <string name="hotspot_start">Iniciar Hotspot VPN</string>
+    <string name="hotspot_stop">Parar Hotspot</string>
+    <string name="hotspot_refresh">Atualizar estado</string>
+    <string name="hotspot_safety_note">Se a VPN desconectar ou mudar, o serviço auxiliar desativa o compartilhamento Wi-Fi. Se não for possível confirmar a desativação, os recursos de roteamento protegido serão mantidos para impedir o retorno à internet comum.</string>
 </resources>
