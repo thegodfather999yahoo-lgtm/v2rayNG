@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `4650478a21ec194bf0b36433232b49535cad12e9`
-- Status: **Reliability and Hotspot localization hardening is in progress. Source and regression-test changes are committed, but no successful Android build or exact-code-HEAD CI run verifies the current code; no physical-device validation has been run.**
+- Current recorded branch HEAD before this log update: `ce0f19dd9bc4c9131a9752630b9844bb6f685dd2`
+- Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. The current exact branch HEAD still lacks Android/Go CI verification and physical-device validation; a release APK is not verified.**
 - Last updated: 2026-12-24
-- Latest continuation: fixed custom Xray traffic-counter cleanup, added a fail-closed gate for delayed Android tether-start callbacks, added an ICMP worker shutdown barrier, and completed Hotspot screen/status localization across all 13 configured locales. A standalone Kotlin/JVM harness passed the tether-start gate cases and 2,000 concurrent cleanup race iterations; Android/Go CI and device validation remain outstanding. Latest source commit: `22bdee649b07cf01107fed7464a88f4252e061a2`; latest locale-resource commit: `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
+- Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
 ---
 
@@ -18,12 +18,12 @@
 
 | # | Task | Status |
 |---|---|---|
-| 1 | Build combined Xray + Shizzi native AAR | Complete in successful CI run |
-| 2 | Assemble, inspect, and publish ARM debug APKs | Complete; both APK archives independently inspected |
-| 3 | Implement Shizuku UserService/AIDL binding and lifecycle | Code committed; CI and device lifecycle checks pending |
-| 4 | Implement in-app Hotspot interface | Pending |
-| 5 | Route hotspot client traffic through active VPN with leak protection | Pending |
-| 6 | Device installation and runtime tests on POCO X4 GT/MIUI | Pending |
+| 1 | Build combined Xray + Shizzi native AAR | Passed in an earlier CI run; rebuild against the latest Go datapath changes is still required |
+| 2 | Assemble, inspect, and publish ARM debug APKs | Partial: unit tests, Kotlin compilation, and APK assembly passed in run `50387427318`; lint failed on the then-current API-26 `Process.waitFor(timeout)` call, so APK verification and artifact upload were skipped. The API-24-compatible process polling fix is committed as `5e3d0558cd9dff1e1967c651606213147caff5fd`; exact-HEAD validation remains pending |
+| 3 | Implement Shizuku UserService/AIDL binding and lifecycle | Implementation is present (`TetherService`, `TetherClient`, `ShizukuGate`, and `ShizukuStateObserver`); exact-HEAD Android build and device lifecycle checks remain pending |
+| 4 | Implement in-app Hotspot interface | Basic Hotspot screen, manifest registration, drawer entry, state display, and localized strings are present. The complete main home-screen redesign and device UI checks remain pending |
+| 5 | Route hotspot client traffic through active VPN with leak protection | VPN-bound engine and IPv4 datapath implementation are present, including upstream checks, watchdog, and fail-closed cleanup; exact-HEAD CI and end-to-end device verification remain pending |
+| 6 | Device installation and runtime tests on POCO X4 GT/MIUI | Pending; no physical-device test has been recorded |
 
 ## 1. Product definition
 
@@ -935,3 +935,32 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** Android Gradle/JUnit tests, Kotlin Android compilation, Android lint, ARM64 APK assembly, Go race tests, Go vet/gofmt, and physical-device Hotspot testing. The current environment does not contain Gradle or Android SDK; installed Go is 1.23.2 while the workflow pins 1.27.0; no device runner is available.
 - GitHub Actions currently has no run associated with the latest branch code/resource commits. The linked GitHub connection does not expose a workflow-dispatch action. This remains an external CI execution blocker, not a passing build.
 - No changes were made to `master`; no APK was generated or published.
+
+
+## Exact-branch audit and validation gates — 2026-12-24
+
+### Implementation confirmed in the current branch tree
+- `V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/HotspotActivity.kt` exists and is declared in `AndroidManifest.xml`.
+- `MainDrawer.kt` contains a `Hotspot` destination, and `MainActivity.navigateTo` opens `HotspotActivity`. The basic screen is therefore reachable from the app; the earlier table entry “Pending” was stale.
+- `dev/shizzi/TetherClient.kt`, `TetherService.kt`, `ShizukuGate.kt`, and `ShizukuStateObserver.kt` implement the app-side binder, helper lifecycle, permission/state observation, and service contract.
+- `dev/shizzi/VpnHotspotEngine.kt` and `V2rayNG/datapath/` implement the protected TestNetwork-to-active-VPN path and IPv4-only datapath. The current source also includes watchdog, upstream verification, retryable cleanup, and the delayed tether-start gate.
+- The standalone Kotlin/JVM harness for `TetherStartGate` passed timeout, late-success ordering, on-time completion, synchronous failure, and 2,000 callback-vs-cleanup race iterations. Resource validation passed for 27 Hotspot strings across all 13 configured locales.
+
+### Last recorded Android CI result — not current HEAD
+- GitHub Actions run `50387427318` ran on commit `51cce13b748c0ac9cb55151e8996e6af853bacdb` on 2026-12-18.
+- The combined Xray + Shizzi AAR build passed. `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, and `:app:assemblePlaystoreDebug` completed successfully in that run.
+- The workflow failed at `:app:lintPlaystoreDebug` because the then-current `VpnHotspotEngine.kt` used `Process.waitFor(timeout)`, which requires API 26 while the app declares `minSdk 24`. APK native-library verification and artifact upload were skipped.
+- The API-24-compatible process polling change was committed later as `5e3d0558cd9dff1e1967c651606213147caff5fd`; the current file no longer uses the timed `waitFor` overload. This does not substitute for a new build.
+- The current branch HEAD `ce0f19dd9bc4c9131a9752630b9844bb6f685dd2` has no associated current-head Actions run or combined status check. New datapath, lifecycle, gate, and localization commits after 2026-12-18 still need exact-HEAD CI validation.
+
+### Current execution limitations and unrun checks
+- **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` on the current HEAD. This execution environment has no Gradle installation or Android SDK.
+- **Not run:** `go test -race ./... -count=1`, `go vet ./...`, and `gofmt` against the current datapath revision. The locally available Go version is 1.23.2; the workflow pins Go 1.27.0.
+- **Not run:** physical Hotspot start/stop, VPN-loss/reconnect, tethered-client traffic/leak tests, Shizuku ADB/root permission flows, and POCO X4 GT/MIUI validation.
+- The UI-scoped `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent from the branch and upstream master. Do not edit the existing Compose UI until that required scoped guide is available; this remains a limitation for the complete home-screen redesign.
+
+### Remaining completion gates
+1. Run Go tests/vet and the complete Play Store debug Android CI suite on the exact current branch HEAD; fix any newly surfaced failures.
+2. Finish the full main home-screen redesign and verify it preserves profiles, subscriptions, protocols, DNS, routing, import/export, and existing settings. Keep the existing Hotspot drawer destination and basic Hotspot screen.
+3. Perform physical-device tests on the POCO X4 GT/MIUI: Shizuku permission and binder loss, Hotspot start/stop, VPN loss/reconnect, delayed tether callbacks, client traffic through VPN, and confirmation that no direct-network fallback occurs.
+4. Produce and inspect the final installable APK only after the above checks pass; do not describe an earlier debug assembly as a verified release.
