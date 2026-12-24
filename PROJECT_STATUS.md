@@ -5,8 +5,8 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `ce0f19dd9bc4c9131a9752630b9844bb6f685dd2`
-- Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. The current exact branch HEAD still lacks Android/Go CI verification and physical-device validation; a release APK is not verified.**
+- Current recorded branch HEAD before this log update: `ba8062c577b949e30a6710cf8ee2ac05f850a139`
+- Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. Branch HEAD `ba8062c577b949e30a6710cf8ee2ac05f850a139` has no associated GitHub Actions run or combined status check at the time of this update; Android/Go CI and physical-device validation remain pending. No APK is verified.**
 - Last updated: 2026-12-24
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
@@ -964,3 +964,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 2. Finish the full main home-screen redesign and verify it preserves profiles, subscriptions, protocols, DNS, routing, import/export, and existing settings. Keep the existing Hotspot drawer destination and basic Hotspot screen.
 3. Perform physical-device tests on the POCO X4 GT/MIUI: Shizuku permission and binder loss, Hotspot start/stop, VPN loss/reconnect, delayed tether callbacks, client traffic through VPN, and confirmation that no direct-network fallback occurs.
 4. Produce and inspect the final installable APK only after the above checks pass; do not describe an earlier debug assembly as a verified release.
+
+
+## Exact branch continuation — 2026-12-24
+
+- Re-read this project record and the repository-root `AGENTS.md`. The UI-scoped guide referenced by the root guide is absent; no Compose UI files were changed.
+- Queried `hotspot-shizzi` directly: exact branch HEAD is `ba8062c577b949e30a6710cf8ee2ac05f850a139`. The prior recorded HEAD `ce0f19dd9bc4c9131a9752630b9844bb6f685dd2` was stale.
+- Reconfirmed the app build configuration declares `minSdk = 24`; the dedicated `.github/workflows/hotspot-app-build.yml` builds a single combined Xray + Shizzi AAR, tests Go with race detection and vet, runs Android unit tests/Kotlin compilation/lint, assembles one ARM64 Play Store debug APK, and checks native libraries plus the APK minSdk.
+- Queried GitHub Actions for the exact HEAD using push-event workflow runs and combined commit status. **No runs and no status checks were returned.** This is not a successful build.
+- Found that the packaging workflow is configured to trigger on pushes to `hotspot-shizzi` when `PROJECT_STATUS.md` changes. This status-only commit is intended to request the exact-HEAD validation run; check the resulting run before claiming any test/build result.
+- No production source, Xray, DNS, IPv6 path, ABI defaults, or UI files were changed in this continuation. No physical device is connected through the available tools.
+- **Not run:** Go formatting, `go test -race ./... -count=1`, `go vet ./...`, Gradle unit tests, Kotlin compilation, lint, ARM64 APK assembly, APK native-library inspection, and POCO X4 GT/MIUI runtime scenarios. The connected environment provides GitHub file operations but no checked-out Android/Go build runner or device session.
+- Remaining gates: obtain exact-HEAD CI results; fix any reproducible failures; then run Shizuku permission/binder-loss, hotspot start/stop, VPN-loss/reconnect, client-routing/no-leak, and MIUI device tests. Do not publish or describe an APK as install-ready before those checks pass.
