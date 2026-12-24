@@ -598,4 +598,21 @@
     <string name="action_back">Voltar</string>
     <string name="action_more">Mais</string>
     <string name="action_clear">Limpar</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">Inativo</string>
+    <string name="hotspot_state_starting">Iniciando</string>
+    <string name="hotspot_state_active">Ativo</string>
+    <string name="hotspot_state_stopping">Parando</string>
+    <string name="hotspot_state_error">Erro</string>
+    <string name="hotspot_state_unknown">Estado desconhecido</string>
+    <string name="hotspot_initial_detail">Conecte a VPN do telefone antes de iniciar o Hotspot.</string>
+    <string name="hotspot_helper_disconnected_detail">O serviço auxiliar do Shizuku foi desconectado. Verifique o Shizuku e tente novamente.</string>
+    <string name="hotspot_permission_request_failed">Não foi possível solicitar a permissão do Shizuku.</string>
+    <string name="hotspot_shizuku_not_installed">Não instalado</string>
+    <string name="hotspot_shizuku_not_running">Não está em execução</string>
+    <string name="hotspot_shizuku_permission_required">Permissão necessária</string>
+    <string name="hotspot_shizuku_ready_root">Pronto (root)</string>
+    <string name="hotspot_shizuku_ready_adb">Pronto (ADB)</string>
+    <string name="hotspot_detail_unavailable">Detalhes do estado indisponíveis</string>
 </resources>
