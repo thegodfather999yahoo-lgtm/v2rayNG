@@ -614,4 +614,18 @@
     <string name="hotspot_shizuku_ready_root">已就緒（root）</string>
     <string name="hotspot_shizuku_ready_adb">已就緒（ADB）</string>
     <string name="hotspot_detail_unavailable">沒有可用的狀態詳細資料</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">VPN 熱點</string>
+    <string name="hotspot_description">將手機上正在使用的 v2rayNG VPN 連線分享給連線到此 Wi-Fi 熱點的裝置。</string>
+    <string name="hotspot_shizuku_state">Shizuku：%1$s</string>
+    <string name="hotspot_grant_permission">授予 Shizuku 權限</string>
+    <string name="hotspot_vpn_required">請先連線 v2rayNG VPN。沒有作用中的 VPN 時不會啟動熱點。</string>
+    <string name="hotspot_dns_label">用戶端 DNS（選填）</string>
+    <string name="hotspot_dns_hint">僅支援 IPv4 位址；多個 DNS 伺服器請以逗號分隔。留空則使用 VPN DNS。</string>
+    <string name="hotspot_status">熱點狀態：%1$s</string>
+    <string name="hotspot_start">啟動 VPN 熱點</string>
+    <string name="hotspot_stop">停止熱點</string>
+    <string name="hotspot_refresh">重新整理狀態</string>
+    <string name="hotspot_safety_note">VPN 中斷或切換時，輔助服務會關閉 Wi-Fi 分享。如果無法確認熱點已關閉，將保留受保護的路由資源，以避免流量回退至一般網路。</string>
 </resources>
