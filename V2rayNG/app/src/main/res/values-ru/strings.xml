@@ -603,4 +603,21 @@
     <string name="action_more">Ещё</string>
     <string name="action_clear">Очистить</string>
     <string name="connection_connected_tv">Соединено</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">Неактивно</string>
+    <string name="hotspot_state_starting">Запуск</string>
+    <string name="hotspot_state_active">Активно</string>
+    <string name="hotspot_state_stopping">Остановка</string>
+    <string name="hotspot_state_error">Ошибка</string>
+    <string name="hotspot_state_unknown">Неизвестное состояние</string>
+    <string name="hotspot_initial_detail">Перед запуском точки доступа подключите VPN на телефоне.</string>
+    <string name="hotspot_helper_disconnected_detail">Связь со службой Shizuku потеряна. Проверьте Shizuku и повторите попытку.</string>
+    <string name="hotspot_permission_request_failed">Не удалось запросить разрешение Shizuku.</string>
+    <string name="hotspot_shizuku_not_installed">Не установлено</string>
+    <string name="hotspot_shizuku_not_running">Не запущено</string>
+    <string name="hotspot_shizuku_permission_required">Требуется разрешение</string>
+    <string name="hotspot_shizuku_ready_root">Готово (root)</string>
+    <string name="hotspot_shizuku_ready_adb">Готово (ADB)</string>
+    <string name="hotspot_detail_unavailable">Сведения о состоянии недоступны</string>
 </resources>
