@@ -901,7 +901,7 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Moved the Hotspot screen's static state labels and Shizuku status labels out of Kotlin string literals and into Android resources.
 - The UI now maps protocol states `IDLE`, `STARTING`, `ACTIVE`, `STOPPING`, and `ERROR` to localized labels; unknown values use a localized fallback. The protocol values used by the start/stop logic were not changed.
 - Localized the initial VPN-required detail, Shizuku helper-disconnected detail, permission-request fallback, Shizuku install/running/permission/root/ADB labels, and missing-status fallback.
-- Added 15 new resource keys to all 13 configured locales: default English, Arabic, Azerbaijani, Bengali, Bakhtiari, Persian, Pashto, Brazilian Portuguese, European Portuguese, Russian, Vietnamese, Simplified Chinese, and Traditional Chinese.
+- Added 15 status/helper resource keys and completed the 12 pre-existing Hotspot screen keys in all 13 configured locales: default English, Arabic, Azerbaijani, Bengali, Bakhtiari, Persian, Pashto, Brazilian Portuguese, European Portuguese, Russian, Vietnamese, Simplified Chinese, and Traditional Chinese.
 - Verified through the GitHub file API that every new key occurs exactly once in each of the 13 locale resource files and that each file retains its closing `</resources>` tag.
 - Feature/source commit: `ccc324f3691869c755920c1b80fad1628bbe8b3f`. Locale files were committed as individual locale-scoped commits immediately before it.
 
@@ -911,7 +911,7 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 
 ### Validation
 - **Passed:** standalone Kotlin compiler/runtime harness against the committed `TetherStartGate.kt` with Java 21. It covered timeout retention, late successful start ordering, on-time success, synchronous failure, and 2,000 concurrent callback-vs-cleanup race iterations.
-- **Passed:** resource consistency check across all 13 locale files: all 15 new keys present once, no missing keys, no duplicate keys.
+- **Passed:** resource consistency check across all 13 locale files: all 27 Hotspot screen/status keys present once, no missing keys, no duplicate keys, and both `%1$s` format placeholders preserved.
 - **Not run:** `:app:testPlaystoreDebugUnitTest`, focused `TetherStartGateTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`; Gradle and the Android SDK are not installed in the current execution environment.
 - **Not run:** `go test -race ./... -count=1`, `go vet ./...`, and Go formatting checks against a full checkout; only Go 1.23.2 is available and the project workflow pins Go 1.27.0.
 - **Not run:** physical Hotspot, late TetheringManager callback, VPN-loss, and POCO X4 GT/MIUI validation.
@@ -919,3 +919,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The required UI-scoped `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent from both this branch and upstream master. The Activity localization edit follows the repository-root resource/localization rule, but a review against that missing scoped guide remains a release-process limitation.
 - Full-tunnel vs Per-app Proxy drawer mismatch remains unresolved. It was not changed in this continuation.
 - No changes were made to `master`. No APK is claimed or published.
+
+
+### Complete Hotspot screen resource coverage and coroutine cancellation
+- Found that 11 of the 13 configured locales lacked the original Hotspot title, description, permission, VPN-required, DNS, action, status, and safety-note resources. Added translations for all 12 pre-existing Hotspot screen keys to Azerbaijani, Bengali, Bakhtiari, Persian, Pashto, Brazilian Portuguese, European Portuguese, Russian, Vietnamese, Simplified Chinese, and Traditional Chinese. English and Arabic already contained those keys.
+- Rechecked all 27 Hotspot screen/status keys in every configured locale. Each key exists exactly once in all 13 files; no keys are missing or duplicated, both existing `%1$s` placeholders are preserved, and all resource files retain their closing resource tag.
+- Updated HotspotActivity.runOperation to rethrow CancellationException before handling ordinary failures. Lifecycle cancellation is no longer swallowed and misreported as an RPC error.
+- Cancellation fix commit: `22bdee649b07cf01107fed7464a88f4252e061a2`. Full-screen translations were committed as locale-specific updates, ending with `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
