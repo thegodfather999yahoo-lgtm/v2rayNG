@@ -599,4 +599,21 @@
     <string name="action_more">আরও</string>
     <string name="action_clear">সাফ করুন</string>
     <string name="connection_connected_tv">সংযুক্ত</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">নিষ্ক্রিয়</string>
+    <string name="hotspot_state_starting">শুরু হচ্ছে</string>
+    <string name="hotspot_state_active">সক্রিয়</string>
+    <string name="hotspot_state_stopping">বন্ধ হচ্ছে</string>
+    <string name="hotspot_state_error">ত্রুটি</string>
+    <string name="hotspot_state_unknown">অজানা অবস্থা</string>
+    <string name="hotspot_initial_detail">হটস্পট চালু করার আগে ফোনের VPN সংযোগ চালু করুন।</string>
+    <string name="hotspot_helper_disconnected_detail">Shizuku সহকারীর সংযোগ বিচ্ছিন্ন হয়েছে। Shizuku পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="hotspot_permission_request_failed">Shizuku অনুমতি চাওয়া যায়নি।</string>
+    <string name="hotspot_shizuku_not_installed">ইনস্টল করা নেই</string>
+    <string name="hotspot_shizuku_not_running">চালু নেই</string>
+    <string name="hotspot_shizuku_permission_required">অনুমতি প্রয়োজন</string>
+    <string name="hotspot_shizuku_ready_root">প্রস্তুত (root)</string>
+    <string name="hotspot_shizuku_ready_adb">প্রস্তুত (ADB)</string>
+    <string name="hotspot_detail_unavailable">অবস্থার বিবরণ পাওয়া যায়নি</string>
 </resources>
