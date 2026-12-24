@@ -510,4 +510,21 @@
     <string name="action_clear">پاکول</string>
     <string name="connection_connected_tv">وصل دی</string>
     <string name="routing_settings_enable_rule">قاعده فعاله کړئ</string>
+
+    <!-- Hotspot status and Shizuku helper labels -->
+    <string name="hotspot_state_idle">غیرفعال</string>
+    <string name="hotspot_state_starting">په پیل کېدو دی</string>
+    <string name="hotspot_state_active">فعال</string>
+    <string name="hotspot_state_stopping">په درېدلو دی</string>
+    <string name="hotspot_state_error">تېروتنه</string>
+    <string name="hotspot_state_unknown">نامعلوم حالت</string>
+    <string name="hotspot_initial_detail">د هټ‌سپټ له چالانولو مخکې د تلیفون VPN وصل کړئ.</string>
+    <string name="hotspot_helper_disconnected_detail">د Shizuku مرستندویه اړیکه پرې شوه. Shizuku وګورئ او بیا هڅه وکړئ.</string>
+    <string name="hotspot_permission_request_failed">د Shizuku اجازه غوښتل ممکن نه شول.</string>
+    <string name="hotspot_shizuku_not_installed">نه دی نصب شوی</string>
+    <string name="hotspot_shizuku_not_running">چالان نه دی</string>
+    <string name="hotspot_shizuku_permission_required">اجازه اړینه ده</string>
+    <string name="hotspot_shizuku_ready_root">چمتو (root)</string>
+    <string name="hotspot_shizuku_ready_adb">چمتو (ADB)</string>
+    <string name="hotspot_detail_unavailable">د حالت معلومات نشته</string>
 </resources>
