@@ -614,4 +614,18 @@
     <string name="hotspot_shizuku_ready_root">Sẵn sàng (root)</string>
     <string name="hotspot_shizuku_ready_adb">Sẵn sàng (ADB)</string>
     <string name="hotspot_detail_unavailable">Không có thông tin trạng thái</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">Điểm phát VPN</string>
+    <string name="hotspot_description">Chia sẻ kết nối VPN v2rayNG đang hoạt động trên điện thoại với các thiết bị kết nối vào điểm phát Wi-Fi này.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">Cấp quyền cho Shizuku</string>
+    <string name="hotspot_vpn_required">Trước tiên hãy kết nối VPN v2rayNG. Điểm phát sẽ không khởi động nếu chưa có VPN hoạt động.</string>
+    <string name="hotspot_dns_label">DNS cho thiết bị kết nối (tùy chọn)</string>
+    <string name="hotspot_dns_hint">Chỉ chấp nhận địa chỉ IPv4; phân tách nhiều máy chủ DNS bằng dấu phẩy. Để trống để dùng DNS của VPN.</string>
+    <string name="hotspot_status">Trạng thái điểm phát: %1$s</string>
+    <string name="hotspot_start">Bật điểm phát VPN</string>
+    <string name="hotspot_stop">Tắt điểm phát</string>
+    <string name="hotspot_refresh">Làm mới trạng thái</string>
+    <string name="hotspot_safety_note">Nếu VPN ngắt kết nối hoặc thay đổi, dịch vụ phụ sẽ tắt chia sẻ Wi-Fi. Nếu không thể xác nhận đã tắt, các tài nguyên định tuyến được bảo vệ sẽ được giữ lại để tránh chuyển lưu lượng sang Internet thông thường.</string>
 </resources>
