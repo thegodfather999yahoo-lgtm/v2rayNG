@@ -616,4 +616,18 @@
     <string name="hotspot_shizuku_ready_root">آماده (root)</string>
     <string name="hotspot_shizuku_ready_adb">آماده (ADB)</string>
     <string name="hotspot_detail_unavailable">جزئیات وضعیت در دسترس نیست</string>
+
+    <!-- Hotspot screen strings -->
+    <string name="hotspot_title">هات‌اسپات VPN</string>
+    <string name="hotspot_description">اتصال فعال VPN در v2rayNG گوشی را با دستگاه‌هایی که به این نقطه دسترسی Wi-Fi وصل‌اند به اشتراک بگذارید.</string>
+    <string name="hotspot_shizuku_state">Shizuku: %1$s</string>
+    <string name="hotspot_grant_permission">دادن مجوز Shizuku</string>
+    <string name="hotspot_vpn_required">اول VPN در v2rayNG را وصل کنید. بدون VPN فعال، هات‌اسپات روشن نمی‌شود.</string>
+    <string name="hotspot_dns_label">DNS دستگاه‌های متصل (اختیاری)</string>
+    <string name="hotspot_dns_hint">فقط نشانی IPv4؛ چند DNS را با ویرگول جدا کنید. برای استفاده از DNS وی‌پی‌ان خالی بگذارید.</string>
+    <string name="hotspot_status">وضعیت هات‌اسپات: %1$s</string>
+    <string name="hotspot_start">شروع هات‌اسپات VPN</string>
+    <string name="hotspot_stop">توقف هات‌اسپات</string>
+    <string name="hotspot_refresh">تازه‌سازی وضعیت</string>
+    <string name="hotspot_safety_note">اگر VPN قطع شود یا تغییر کند، سرویس اشتراک Wi-Fi را متوقف می‌کند. اگر توقف قابل تأیید نباشد، منابع مسیریابی محافظت‌شده نگه داشته می‌شوند تا ترافیک به اینترنت عادی برنگردد.</string>
 </resources>
