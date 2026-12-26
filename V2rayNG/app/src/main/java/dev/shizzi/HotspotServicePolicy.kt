@@ -72,6 +72,10 @@ internal object HotspotServicePolicy {
     fun isSoleUpstream(expected: String, observed: List<String>): Boolean =
         observed.size == 1 && observed.single() == expected
 
+    /** Existing Wi-Fi tethering is user-owned unless this engine started it in this session. */
+    fun canStartWifiDownstream(existingWifiDownstream: Boolean): Boolean =
+        !existingWifiDownstream
+
     fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
         downstreamMayBeUp || !resourcesReleased
 
