@@ -982,3 +982,24 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Confirmed `.github/workflows/hotspot-app-build.yml` is active. Its path filter includes `PROJECT_STATUS.md`, but commit `d917d9142d3778507a4e668d97790f08d678f1a4` produced no workflow run and no combined status checks.
 - The connected GitHub toolset has no workflow-dispatch or arbitrary Actions API write operation. The workflow run therefore cannot be manually started from this session. A push-trigger assumption was not treated as a build result.
 - No code or test source was changed. No APK artifact exists for this exact HEAD in the Actions results queried.
+
+
+## Continuation audit — 2026-12-27
+
+### Exact branch and implementation review
+- Current `hotspot-shizzi` HEAD before this status update: `875a2c2678fb184fe1767debcc5263067f4456b4`.
+- The Hotspot screen, Shizuku client/helper, protected TestNetwork TUN, IPv4 datapath, VPN network pinning, tethering upstream verification, VPN watchdog, and retryable resource cleanup are present in source.
+- `V2rayNG/app/build.gradle.kts` declares `minSdk = 24`; the Hotspot policy explicitly requires Android API 31+ and also checks that the hidden TestNetwork/tethering methods exist. Unsupported devices/builds fail closed.
+- The original app VPN configuration still supports its IPv6 address/routes and DNS preferences. The Shizzi forwarding datapath remains IPv4-only; Xray and the app DNS configuration were not removed.
+
+### Release blockers found by source inspection
+- `CoreVpnService.configurePerAppProxy()` always configures full-tunnel routing (excluding only the app package). The existing Per-app Proxy drawer destination/settings remain visible, so their apparent controls do not match the active routing policy. Do not silently weaken full-tunnel behavior because Hotspot clients require the VPN path. Resolve this UI/policy mismatch before release. The required `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` is absent, so Compose UI files were not edited.
+- On Shizuku binder loss, `TetherClient` invalidates the binding and reports the loss to the screen. The current `TetherService.releaseOrphanedDownstream()` validates the requested Wi-Fi type and then calls the current engine instance's ordinary `stop()`; it does not independently discover/stop an orphaned system downstream when that engine instance has no in-memory ownership handles. The Hotspot screen does not invoke this recovery method. This leaves helper-death/orphan recovery unproven and requires an explicit ownership/recovery design plus POCO X4 GT/MIUI validation. Do not issue an unconditional Wi-Fi stop that might terminate a user-owned hotspot.
+- The UI-scoped guide needed for the planned home-screen redesign remains missing. Do not modify Compose UI until the guide is available or its repository rule is resolved.
+
+### Exact-HEAD validation
+- GitHub Actions query for the pre-update exact HEAD `875a2c2678fb184fe1767debcc5263067f4456b4` returned zero workflow runs and zero check runs.
+- The latest recorded Hotspot Android packaging run is `50387427318` on older commit `51cce13b748c0ac9cb55151e8996e6af853bacdb`; it failed at Android lint. It is not evidence for the current branch.
+- **Not run:** exact-HEAD Go formatting, `go test -race ./... -count=1`, `go vet ./...`, Android unit tests, Kotlin compilation, lint, ARM64 APK assembly, APK native-library/minSdk inspection, and physical-device Hotspot scenarios.
+- Current execution environment has Java 21, Kotlin 1.9, and Go 1.23.2, but no Gradle installation or Android SDK. The connected GitHub tools expose no workflow-dispatch operation; no Android device/emulator is attached.
+- No application source was changed in this audit. No APK is generated or published. Do not describe the current branch as build-verified or install-ready.
