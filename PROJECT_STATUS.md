@@ -1003,3 +1003,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** exact-HEAD Go formatting, `go test -race ./... -count=1`, `go vet ./...`, Android unit tests, Kotlin compilation, lint, ARM64 APK assembly, APK native-library/minSdk inspection, and physical-device Hotspot scenarios.
 - Current execution environment has Java 21, Kotlin 1.9, and Go 1.23.2, but no Gradle installation or Android SDK. The connected GitHub tools expose no workflow-dispatch operation; no Android device/emulator is attached.
 - No application source was changed in this audit. No APK is generated or published. Do not describe the current branch as build-verified or install-ready.
+
+
+## Continuation — preserve user-owned Wi-Fi hotspot (2026-12-27)
+
+- Removed the unconditional pre-start `stopTethering(WIFI)` call from `VpnHotspotEngine.start()`. Starting VPN Hotspot must not deliberately shut down a pre-existing Wi-Fi hotspot.
+- Added fail-closed tethering-state checks before acquiring protected resources and again immediately before requesting the new downstream. If `dumpsys tethering` cannot be read, start is rejected rather than assuming the device is idle.
+- Added the pure `HotspotServicePolicy.canStartWifiDownstream()` decision and JVM test coverage for active/inactive downstream cases, plus sole-upstream regression coverage.
+- Changed files: `VpnHotspotEngine.kt`, `HotspotServicePolicy.kt`, new `HotspotServicePolicyTest.kt`.
+- Commits: engine `bb02f8c155bb5e128a1907f19f2c0292b5ef4444`; policy `6ff775b912edb5384d9371c4e9f7e08ba0710346`; tests `41635db5ea2afc6fc8fe58e16e5a93be48184f66`.
+- **Remaining safety edge case:** a user/OEM can change tethering state in the narrow interval after the second state check and while the asynchronous platform start request is being processed. The current callback/timeout ownership model still needs device-level verification and may conservatively retain protected resources on an ambiguous start result. Do not claim all pre-existing/racing hotspot cases are proven safe until this is addressed.
+- **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, `:app:assemblePlaystoreDebug`, and physical-device tests. GitHub Actions returned zero push workflow runs and zero status checks for exact HEAD `41635db5ea2afc6fc8fe58e16e5a93be48184f66`; no build result is available.
+- No Xray, DNS, IPv6, protocol, or existing VPN routing configuration was removed or changed in this task. No APK is claimed as generated or verified.
