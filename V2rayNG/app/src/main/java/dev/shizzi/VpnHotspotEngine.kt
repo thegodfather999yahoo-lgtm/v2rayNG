@@ -71,6 +71,15 @@ internal class VpnHotspotEngine(private val context: Context) {
             }
             val vpn = activeVpn()
                 ?: error("VPN_REQUIRED: connect the phone VPN before enabling Hotspot")
+            // Never replace or stop a Wi-Fi hotspot that may belong to the user.
+            // If tethering state cannot be read, fail closed before acquiring resources.
+            val initialTetheringState = runDumpsysTethering()
+                ?: error("Unable to verify existing Wi-Fi tethering state")
+            check(HotspotServicePolicy.canStartWifiDownstream(
+                HotspotServicePolicy.hasWifiDownstream(initialTetheringState),
+            )) {
+                "WIFI_DOWNSTREAM_ALREADY_ACTIVE: stop the existing Wi-Fi hotspot manually before using VPN Hotspot"
+            }
             val dns = resolveDns(customDnsText, vpn)
             val manager = testNetworkManager
                 ?: error("TestNetwork service is unavailable for the Shizuku helper")
@@ -99,8 +108,16 @@ internal class VpnHotspotEngine(private val context: Context) {
             session.setNetwork(vpn.networkHandle)
             boundVpnHandle = vpn.networkHandle
 
+            // Recheck immediately before the start request to avoid replacing a
+            // hotspot that became active while protected resources were prepared.
+            val tetheringStateBeforeStart = runDumpsysTethering()
+                ?: error("Unable to recheck Wi-Fi tethering state before Hotspot start")
+            check(HotspotServicePolicy.canStartWifiDownstream(
+                HotspotServicePolicy.hasWifiDownstream(tetheringStateBeforeStart),
+            )) {
+                "WIFI_DOWNSTREAM_ALREADY_ACTIVE: refusing to replace an existing Wi-Fi hotspot"
+            }
             setPreferTestNetworks(true)
-            stopWifiTethering()
             // Treat the downstream as possibly started before invoking the platform;
             // an OEM may accept the request and then throw while reporting the result.
             downstreamMayBeUp = true
@@ -296,19 +313,6 @@ internal class VpnHotspotEngine(private val context: Context) {
         )
         method.invoke(manager, prefer)
         preferTestNetworksEnabled = prefer
-    }
-
-    private fun stopWifiTethering() {
-        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            "TetheringManager.stopTethering requires Android 11 or newer"
-        }
-        val manager = tetheringManager ?: error("TetheringManager unavailable")
-        val method = manager.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
-        method.invoke(manager, WIFI_TETHERING)
-        if (!awaitWifiDown(DOWNSTREAM_STOP_TIMEOUT_MS)) {
-            error("could not confirm existing Wi-Fi downstream stopped")
-        }
-        downstreamMayBeUp = false
     }
 
     private fun startWifiTethering() {
