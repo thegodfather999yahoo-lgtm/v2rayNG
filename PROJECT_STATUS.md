@@ -5,7 +5,7 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `583e73f746b6ee90c554ccdaa82c5f469e435051`
+- Current recorded branch HEAD before this log update: `8fc31d7d02103f8176d6b38ba4faf496a4710acc`
 - Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. Latest source/test commit `583e73f746b6ee90c554ccdaa82c5f469e435051` has no associated GitHub Actions run or combined status check; Android/Go CI and physical-device validation remain pending. The current branch HEAD is a follow-up project-status commit. No APK is verified.**
 - Last updated: 2026-12-28
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
@@ -1029,3 +1029,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - UI-scoped guide `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` remains absent. Per repository rules, no Compose UI files were changed.
 - Existing open risks remain: Shizuku helper-death/orphaned downstream recovery is not proven; the main home-screen redesign is incomplete; current full-tunnel policy and the visible Per-app Proxy controls need reconciliation; no APK is verified or install-ready.
 - No Xray, DNS, IPv6 configuration, profile formats, or existing VPN protocol code was changed.
+
+
+## Continuation — exact-HEAD audit and CI revalidation request (2026-12-28)
+
+- Audited branch `hotspot-shizzi` at HEAD `8fc31d7d02103f8176d6b38ba4faf496a4710acc`. Its source/test ancestor is `583e73f746b6ee90c554ccdaa82c5f469e435051`; the two later commits only update this project-control record.
+- Re-read the current root and service-scoped `AGENTS.md` guides and compared them with the canonical `2dust/v2rayNG` upstream master versions; the available root and service guides match. The UI-scoped guide referenced by the root guide is absent in both the working branch and the inspected target path; no Compose UI files were changed.
+- Exact-HEAD GitHub combined status is empty and the branch Actions history contains no run for the current source or documentation HEAD. The latest Android packaging attempt remains failed on the older commit `51cce13b748c0ac9cb55151e8996e6af853bacdb` (run `50387427318`); earlier Go datapath checks passed only on the older commit `d4f77eca2f2e6b60d7f41a2dcf972a7f05a03fd1`. Neither result verifies current HEAD.
+- Static review reconfirmed three release blockers: (1) Shizuku helper-death/orphaned Wi-Fi downstream recovery has no proven ownership-safe recovery path; (2) full-tunnel routing is enforced while visible Per-app Proxy controls remain, creating a UI/policy mismatch; (3) the complete home-screen redesign is unfinished. Do not stop a user-owned hotspot as a workaround.
+- The latest tether callback race regression test is present, including 500 synchronized cleanup/callback races, but it has not been executed. The Android project has not been built on the exact source HEAD.
+- This documentation-only commit intentionally touches `PROJECT_STATUS.md`, which is a configured path for `.github/workflows/hotspot-app-build.yml`; it is intended to request a fresh exact-HEAD ARM64 Play Store debug validation run. A workflow run and artifact must be observed before reporting build success.
+- **Not run:** exact-HEAD `go test -race ./... -count=1`, `go vet ./...`, `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, `:app:assemblePlaystoreDebug`, APK ZIP/native-library/minSdk inspection, and POCO X4 GT/MIUI runtime scenarios. No physical device or emulator is connected in this session.
+- No Xray, DNS, IPv6 configuration, VPN profiles, protocols, or existing VPN routing code was modified during this audit. No APK is yet verified.
