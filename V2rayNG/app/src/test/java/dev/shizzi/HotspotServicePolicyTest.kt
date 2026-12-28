@@ -26,7 +26,7 @@ class HotspotServicePolicyTest {
     @Test
     fun orphanRecoveryRequiresWifiDownstreamAndOwnedTestNetworkUpstream() {
         val owned = """
-            TetheringStateMachine wlan0 - TetheredState - lastError = 0
+            wlan0 - TetheredState - lastError = 0
             Current upstream interface(s): testtun0
         """.trimIndent()
         val userHotspot = """
