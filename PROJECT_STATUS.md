@@ -6,7 +6,7 @@
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
 - Current recorded branch HEAD before this log update: `583e73f746b6ee90c554ccdaa82c5f469e435051`
-- Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. Branch HEAD `ba8062c577b949e30a6710cf8ee2ac05f850a139` has no associated GitHub Actions run or combined status check at the time of this update; Android/Go CI and physical-device validation remain pending. No APK is verified.**
+- Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. Latest source/test commit `583e73f746b6ee90c554ccdaa82c5f469e435051` has no associated GitHub Actions run or combined status check; Android/Go CI and physical-device validation remain pending. The current branch HEAD is a follow-up project-status commit. No APK is verified.**
 - Last updated: 2026-12-28
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
