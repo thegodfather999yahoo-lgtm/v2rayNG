@@ -1104,3 +1104,13 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Commits: policy `2de8e11b41793f9922f3f3de28e2d216ccab636d`; test `8ea0095861c775817ad801d15e0272b3eaecb90a`.
 - **Not run:** JVM/Android tests, Kotlin compilation, lint, Go race tests/vet, ARM64 APK assembly, and POCO X4 GT/MIUI runtime recovery scenarios. The connected GitHub integration has no workflow-dispatch action, and no exact-HEAD Actions run or check result is available.
 - Source is updated; Phase 1 is not build- or runtime-verified. No APK is verified.
+
+
+## Phase 3 validation audit update (2026-12-28)
+
+- Retrieved the historical GitHub Actions run `50387427318` and inspected its job log. At that run's commit, `:app:testPlaystoreDebugUnitTest`, Kotlin compilation, and `:app:assemblePlaystoreDebug` completed successfully; the overall job failed at lint.
+- The lint failure was a minSdk 24 incompatibility: timed `Process.waitFor(timeout, unit)` requires API 26. The current `hotspot-shizzi` version of `VpnHotspotEngine.runDumpsysTethering()` no longer calls that API; it polls `exitValue()` against a monotonic deadline and uses the un-timed `waitFor()` only after forcibly destroying the process. This is a source-level correction, **not yet confirmed by a newer CI run**.
+- Current app module declares `minSdk = 24`; the workflow assembles the Play Store ARM64 debug APK and checks native libraries and manifest minSdk.
+- The newly added `dev.shizzi.ShizukuGateTest` extends the existing Shizuku gate tests with registry stale-token and invalidation cases. The new test source has not yet been compiled or executed by CI.
+- GitHub Actions workflow is active, but no workflow run associated with the latest commits was returned by the available read endpoints. The connected GitHub tools expose workflow read/log/rerun operations but no workflow-dispatch operation. Do not claim a new build or APK artifact.
+- Remaining Phase 3 exit criteria: obtain a CI run for the current branch head; confirm unit tests, Kotlin compilation, lint, and APK assembly all pass; then test Shizuku permission/revocation, helper death/rebind, Wi-Fi tether start/stop, VPN upstream pinning, and cleanup on a supported physical Android device. The implementation is not certified runtime-ready until these pass.
