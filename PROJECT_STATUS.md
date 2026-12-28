@@ -1142,3 +1142,11 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - This status update is intentionally committed to the workflow's configured trigger path to request a fresh exact-HEAD push validation. Record the resulting run ID, conclusion, artifact, and any failing job in the next update only after observing them.
 - **Not run at task start:** local Gradle/Android SDK commands; physical POCO X4 GT/MIUI validation. This connected session has GitHub repository read/write operations but no local Android build runner or workflow-dispatch action.
 - Exit criteria: exact-HEAD workflow success; required test/compile/lint/APK/native/minSdk checks all green; artifact actually present and downloadable; device runtime checks separately completed. Until then Phase 4 remains in progress and no APK is certified release-ready.
+
+
+### Phase 4 execution follow-up — exact HEAD `98479d065613e1e53284739db22e9533bb9fcc70`
+
+- Confirmed the branch now points to `98479d065613e1e53284739db22e9533bb9fcc70` (commit message: `ci: request exact-head phase 4 APK validation`). The Phase 4 pipeline definition is active in GitHub Actions.
+- Queried the exact commit's push workflow runs and GitHub check-runs after the commit: zero workflow runs and zero check-runs were returned. The repository's workflow remains active, but no current-head execution was observed.
+- The available GitHub connection exposes workflow/run reads and reruns, but no `workflow_dispatch` action. Re-running the historical failed job would validate its old commit, not this HEAD, so it was deliberately not presented as Phase 4 validation.
+- Phase 4 is **pipeline-configured but not execution-verified**. No current-head test, lint, APK build, artifact upload, or APK inspection result is available. Do not mark Phase 4 complete until an exact-HEAD Actions run and artifact are observed.
