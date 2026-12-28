@@ -171,8 +171,9 @@ internal class VpnHotspotEngine(private val context: Context) {
             return status()
         }
         if (!HotspotServicePolicy.isOwnedOrphanedWifiDownstream(snapshot)) {
-            state = "IDLE"
-            detail = if (HotspotServicePolicy.hasWifiDownstream(snapshot)) {
+            val downstreamPresent = HotspotServicePolicy.hasWifiDownstream(snapshot)
+            state = if (downstreamPresent) "ERROR" else "IDLE"
+            detail = if (downstreamPresent) {
                 "Wi-Fi hotspot detected but ownership is not provable; left it untouched"
             } else {
                 "No orphaned project-owned Wi-Fi downstream detected"
