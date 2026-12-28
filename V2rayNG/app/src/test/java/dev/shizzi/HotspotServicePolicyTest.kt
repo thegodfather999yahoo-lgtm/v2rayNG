@@ -30,7 +30,7 @@ class HotspotServicePolicyTest {
             Current upstream interface(s): testtun0
         """.trimIndent()
         val userHotspot = """
-            TetheringStateMachine wlan0 - TetheredState - lastError = 0
+            wlan0 - TetheredState - lastError = 0
             Current upstream interface(s): rmnet_data0
         """.trimIndent()
         val noWifiDownstream = """
