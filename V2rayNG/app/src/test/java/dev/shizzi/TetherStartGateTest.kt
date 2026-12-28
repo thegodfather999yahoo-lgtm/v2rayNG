@@ -1,6 +1,7 @@
 package dev.shizzi
 
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -62,6 +63,23 @@ class TetherStartGateTest {
 
         assertFalse(gate.complete(started = false))
         assertFalse(gate.isPending())
+    }
+
+    @Test
+    fun failedLateStartPublicationKeepsCleanupGateClosed() {
+        val gate = TetherStartGate()
+        gate.begin()
+        gate.markTimedOut()
+
+        assertThrows<IllegalStateException> {
+            gate.complete(started = true) {
+                throw IllegalStateException("Could not publish downstream state")
+            }
+        }
+
+        // A failed publication must not make an unresolved downstream look releasable.
+        assertTrue(gate.isPending())
+        assertFalse(gate.canReleaseResources { false })
     }
 
     @Test
