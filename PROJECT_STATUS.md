@@ -1095,3 +1095,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** POCO X4 GT/MIUI validation for delayed framework callbacks, Shizuku helper loss/rebind, VPN loss/reconnect, and hotspot client traffic/no-leak behavior.
 - Phase 2 is **not complete**: the full home-screen redesign and resolution of the full-tunnel/Per-app Proxy UI mismatch remain outstanding; exact-HEAD Android/Go CI and physical-device validation are still required. No APK is verified or install-ready.
 - No Xray, DNS, IPv6 configuration, profiles, protocols, or existing VPN routing behavior was changed in this continuation.
+
+
+## Phase 1 strict upstream ownership audit (2026-12-28)
+
+- Tightened orphan-recovery ownership proof: the live tethering report must contain a Wi-Fi downstream and exactly one parsed upstream, and that sole upstream must be a `testtunN` interface. Mixed/ambiguous upstreams are never stopped.
+- Added a regression fixture for `testtun0 + rmnet_data0`, which must be rejected as ambiguous.
+- Commits: policy `2de8e11b41793f9922f3f3de28e2d216ccab636d`; test `8ea0095861c775817ad801d15e0272b3eaecb90a`.
+- **Not run:** JVM/Android tests, Kotlin compilation, lint, Go race tests/vet, ARM64 APK assembly, and POCO X4 GT/MIUI runtime recovery scenarios. The connected GitHub integration has no workflow-dispatch action, and no exact-HEAD Actions run or check result is available.
+- Source is updated; Phase 1 is not build- or runtime-verified. No APK is verified.
