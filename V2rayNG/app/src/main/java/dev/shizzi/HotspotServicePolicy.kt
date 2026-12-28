@@ -81,9 +81,14 @@ internal object HotspotServicePolicy {
      * reported upstream is one of our TestNetwork TUN interfaces. Never stop an
      * arbitrary Wi-Fi hotspot merely because the Shizuku helper reconnected.
      */
-    fun isOwnedOrphanedWifiDownstream(output: String): Boolean =
-        hasWifiDownstream(output) &&
-            parseUpstreams(output).any { it.matches(Regex("""testtun\d+""")) }
+    fun isOwnedOrphanedWifiDownstream(output: String): Boolean {
+        if (!hasWifiDownstream(output)) return false
+        val observedUpstreams = parseUpstreams(output)
+        // Mixed/ambiguous upstreams are not sufficient proof of ownership: stopping
+        // Wi-Fi in that state could interrupt a user-owned or OEM-managed hotspot.
+        return observedUpstreams.size == 1 &&
+            observedUpstreams.single().matches(Regex("""testtun\d+"""))
+    }
 
     fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
         downstreamMayBeUp || !resourcesReleased
