@@ -5,8 +5,8 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `8fc31d7d02103f8176d6b38ba4faf496a4710acc`
-- Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. Latest source/test commit `583e73f746b6ee90c554ccdaa82c5f469e435051` has no associated GitHub Actions run or combined status check; Android/Go CI and physical-device validation remain pending. The current branch HEAD is a follow-up project-status commit. No APK is verified.**
+- Current recorded branch HEAD before this log update: `2c34c536b5b96406525cb38cfe41d47ac878338a`
+- Status: **Phase 1 helper-recovery implementation is committed: Shizuku binder loss is tracked across app restarts through MMKV, and a reconnected helper attempts orphan cleanup only when tethering diagnostics prove the Wi-Fi downstream uses this app's TestNetwork interface. Ambiguous ownership is left untouched and reported as ERROR. This is source-level implementation only: exact-HEAD Android tests/build, CI, and POCO device validation remain pending. No APK is verified.**
 - Last updated: 2026-12-28
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
@@ -1041,3 +1041,23 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - This documentation-only commit intentionally touches `PROJECT_STATUS.md`, which is a configured path for `.github/workflows/hotspot-app-build.yml`; it is intended to request a fresh exact-HEAD ARM64 Play Store debug validation run. A workflow run and artifact must be observed before reporting build success.
 - **Not run:** exact-HEAD `go test -race ./... -count=1`, `go vet ./...`, `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, `:app:assemblePlaystoreDebug`, APK ZIP/native-library/minSdk inspection, and POCO X4 GT/MIUI runtime scenarios. No physical device or emulator is connected in this session.
 - No Xray, DNS, IPv6 configuration, VPN profiles, protocols, or existing VPN routing code was modified during this audit. No APK is yet verified.
+
+## Phase 1 — Shizuku helper-loss and orphaned Hotspot recovery (2026-12-28)
+
+- User requested completing Phase 1 in one pass. Audited the current Shizuku binder lifecycle, helper service, tethering engine, status policy, and JVM tests before editing.
+- Fixed a concrete recovery defect: the old orphan cleanup method delegated to stop() on a newly created engine. That engine had no old in-memory resource handles and could return IDLE without inspecting or stopping an orphaned downstream.
+- Added an ownership gate: recovery may stop Wi-Fi only when dumpsys tethering simultaneously reports a Wi-Fi downstream and a testtunN upstream. A Wi-Fi hotspot routed through a cellular/ordinary upstream, an unreadable diagnostic, or any ambiguous state is left untouched. Ambiguous active Wi-Fi is surfaced as ERROR rather than reported as a successful cleanup.
+- Added engine-level recovery that verifies ownership, requests Wi-Fi tether shutdown, confirms the downstream is actually gone, and then releases only resources held by the new helper. If shutdown or cleanup cannot be confirmed, it reports ERROR and keeps retrying the safe cleanup path.
+- Replaced the no-op orphan cleanup behavior in TetherService with the ownership-aware engine recovery method.
+- Updated TetherClient: binder death/disconnection marks recovery as required; successful Hotspot start first persists an ownership/recovery marker using the existing MMKV settings store; the marker survives app-process restarts. On reconnect/status refresh, a still-ACTIVE helper is preserved, while an idle replacement helper attempts the ownership-checked orphan recovery. The marker is cleared only after an IDLE status with cleanupPending=false is confirmed.
+- Added JVM policy tests covering a project-owned TestNetwork upstream, a user-owned Wi-Fi hotspot on a normal upstream, missing Wi-Fi downstream, and unreadable/ambiguous state.
+- Source commits:
+  - Policy ownership gate: 5f4acc12b33845c0b21629e8f7c5df27127068f7; regex correction: f6a5b73fa7522ea3c311bbfb6e6ec1ee6424a5ec.
+  - Policy tests: b0f781e48c2122e7e9f8c25a26168c866f1ece5b; fixture corrections: 98dd2faf1baa651b46ab56655f9bed16cfc58d0b, 2c34c536b5b96406525cb38cfe41d47ac878338a.
+  - Engine recovery: 46242ed83c89bdccd3f67fb94ea72fface083477; ambiguous-state reporting: 4894f50668fee058550fa4749bd6ceea242e0e40.
+  - Service delegation: de246bc2d4cac81ff041f8b9e560a07c46d8c3f1.
+  - Client binder recovery: 5b5960956765906367875abf13fc68976da7b9fa; persistent MMKV recovery marker: 69dee29b15813b1eb65b42c7afdad200f65f16d6.
+- Not run: ./gradlew :app:testPlaystoreDebugUnitTest, :app:compilePlaystoreDebugKotlin, :app:lintPlaystoreDebug, and :app:assemblePlaystoreDebug. No Gradle/Android SDK runner is available through the connected GitHub file tools.
+- Not run: the new JVM policy test itself, the existing 500-iteration tether-start race test, exact-HEAD CI, and physical-device Shizuku helper-death/rebind/recovery scenarios on POCO X4 GT/MIUI. Source review is not test execution.
+- Residual limitation: if the helper dies and Android has already replaced/removed the TestNetwork upstream so the live tethering report no longer contains testtunN, ownership cannot be proven from current system diagnostics. Recovery deliberately refuses to stop that Wi-Fi hotspot to avoid shutting down a user-owned hotspot. A persistent marker records the previous app session, but it does not override this live ownership check.
+- No Xray, DNS, IPv6 configuration, VPN profiles, protocols, or existing VPN routing configuration was removed or changed in this phase. No APK is generated or verified.
