@@ -73,13 +73,16 @@ class TetherService : ITetherService.Stub() {
                 errorStatus("${failure.javaClass.simpleName}: ${failure.message}")
             }
 
+    @Synchronized
     override fun releaseOrphanedDownstream(types: Array<String>?): String? {
         if (types.isNullOrEmpty()) return null
-        // This helper owns Wi-Fi only. Unknown downstreams are never stopped.
-        if (types.any { !it.equals("WIFI", ignoreCase = true) }) {
-            return "Only Wi-Fi downstream cleanup is supported"
-        }
-        return stop().takeIf { JSONObject(it).optString("state") != "IDLE" }
+        // A newly started helper has no in-memory handles from the dead helper.
+        // Recover only when dumpsys proves this Wi-Fi downstream still uses our TestNetwork.
+        return runCatching { engine.releaseOrphanedDownstream(types) }
+            .getOrElse { failure ->
+                Log.e(TAG, "orphaned downstream recovery failed", failure)
+                errorStatus("${failure.javaClass.simpleName}: ${failure.message}")
+            }
     }
 
     override fun getStatus(): String =
