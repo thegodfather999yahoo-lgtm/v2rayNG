@@ -2,6 +2,8 @@ package dev.shizzi
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.jupiter.api.Test
 
 class TetherStartGateTest {
@@ -61,4 +63,40 @@ class TetherStartGateTest {
         assertFalse(gate.complete(started = false))
         assertFalse(gate.isPending())
     }
+
+    @Test
+    fun cleanupCannotReleaseResourcesDuringLateStartCallbackRace() {
+        repeat(500) {
+            val gate = TetherStartGate()
+            gate.begin()
+            gate.markTimedOut()
+
+            val downstreamMayBeUp = AtomicBoolean(false)
+            val cleanupReleased = AtomicBoolean(false)
+            val startTogether = CountDownLatch(1)
+
+            val cleanup = Thread {
+                startTogether.await()
+                cleanupReleased.set(gate.canReleaseResources { downstreamMayBeUp.get() })
+            }
+            val lateCallback = Thread {
+                startTogether.await()
+                gate.complete(started = true) {
+                    downstreamMayBeUp.set(true)
+                }
+            }
+
+            cleanup.start()
+            lateCallback.start()
+            startTogether.countDown()
+            cleanup.join()
+            lateCallback.join()
+
+            assertFalse(cleanupReleased.get())
+            assertTrue(downstreamMayBeUp.get())
+            assertFalse(gate.isPending())
+            assertFalse(gate.canReleaseResources { downstreamMayBeUp.get() })
+        }
+    }
+
 }
