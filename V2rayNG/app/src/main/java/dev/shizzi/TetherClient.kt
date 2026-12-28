@@ -24,6 +24,7 @@ class TetherClient(context: Context) {
     @Volatile private var remote: ITetherService? = null
     private val attempts = BindAttemptRegistry<BindAttempt>()
     @Volatile private var deathRecipient: IBinder.DeathRecipient? = null
+    @Volatile private var recoveryRequired = false
 
     @Volatile
     var onServiceLost: (() -> Unit)? = null
@@ -53,6 +54,13 @@ class TetherClient(context: Context) {
         operationMutex.withLock {
             val service = requireService()
             verifyContract(service.contractVersion)
+            if (recoveryRequired) {
+                // A binder loss may leave a Wi-Fi downstream behind. The new helper
+                // stops it only when its live upstream proves TestNetwork ownership.
+                val recovery = service.releaseOrphanedDownstream(arrayOf("WIFI"))
+                recoveryRequired = false
+                if (!recovery.isNullOrBlank()) return@withLock recovery
+            }
             service.status
         }
     }
@@ -171,7 +179,10 @@ class TetherClient(context: Context) {
             if (!attempts.isActive(attempt)) return
             val wasBound = remote != null || deathRecipient != null
             invalidateAttempt(attempt, remove = true)
-            if (wasBound) onServiceLost?.invoke()
+            if (wasBound) {
+                recoveryRequired = true
+                onServiceLost?.invoke()
+            }
         }
     }
 
@@ -185,7 +196,10 @@ class TetherClient(context: Context) {
         val binder = service.asBinder()
         val recipient = IBinder.DeathRecipient {
             synchronized(this@TetherClient) {
-                if (clearRemote()) onServiceLost?.invoke()
+                if (clearRemote()) {
+                    recoveryRequired = true
+                    onServiceLost?.invoke()
+                }
             }
         }
         if (!runCatching { binder.linkToDeath(recipient, 0); true }.getOrDefault(false)) {
