@@ -36,10 +36,15 @@ class HotspotServicePolicyTest {
         val noWifiDownstream = """
             Current upstream interface(s): testtun0
         """.trimIndent()
+        val mixedUpstreams = """
+            wlan0 - TetheredState - lastError = 0
+            Current upstream interface(s): testtun0 rmnet_data0
+        """.trimIndent()
 
         assertTrue(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(owned))
         assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(userHotspot))
         assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(noWifiDownstream))
+        assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(mixedUpstreams))
         assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream("unreadable"))
     }
 }
