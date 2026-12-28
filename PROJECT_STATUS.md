@@ -1071,3 +1071,14 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Commits: policy `2de8e11b41793f9922f3f3de28e2d216ccab636d`; regression test `8ea0095861c775817ad8015d e0272b3eaecb90a`.replace(" ","")
 - **Not run:** JVM/Android tests, Kotlin compilation, lint, Go race tests/vet, ARM64 APK assembly, and POCO X4 GT/MIUI runtime recovery scenarios. The connected GitHub integration provides read and rerun operations but no workflow-dispatch operation; no exact-HEAD Actions run or check result is available.
 - The implementation remains source-complete but not build- or runtime-verified. No APK is verified.
+
+
+## Phase 3 continuation — Shizuku state and binder lifecycle tests (2026-12-28)
+
+- Added `V2rayNG/app/src/test/java/dev/shizzi/ShizukuGateTest.kt` on `hotspot-shizzi` to cover the pure Shizuku state resolver across absent/not-running/permission-required/invalid-UID/root/non-root cases, and to cover stale bind-attempt rejection and active-attempt invalidation in `BindAttemptRegistry`.
+- Test commit: `816f3ea5b46462e4cf94cf507cec569cadc20c17`.
+- Existing production implementation inspected at this continuation: `TetherService`, `TetherClient`, `ShizukuGate`, `ShizukuStateObserver`, and `BindAttemptRegistry` are present on the branch. The client serializes remote operations, checks the helper contract, handles binder death/disconnect/binding death/null binding, persists recovery intent, and unbinds/removes the helper during teardown. The helper owns start/stop and ownership-checked orphan cleanup.
+- Existing deterministic tests also cover Hotspot service policy and delayed tether-start cleanup races.
+- **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` in this environment. A push-triggered workflow is expected for app/test source changes, but no successful run has yet been observed.
+- **Not run:** Shizuku permission grant/revoke, helper process death/rebind, Wi-Fi tether start/stop, VPN loss/reconnect, and MIUI/POCO X4 GT physical-device scenarios. These require an emulator or the user's device.
+- Phase 3 source implementation is present; its full completion remains conditional on the exact-HEAD Android checks and real-device lifecycle verification. Do not mark the feature runtime-verified or release-ready yet.
