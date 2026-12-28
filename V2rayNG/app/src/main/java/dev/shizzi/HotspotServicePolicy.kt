@@ -76,6 +76,15 @@ internal object HotspotServicePolicy {
     fun canStartWifiDownstream(existingWifiDownstream: Boolean): Boolean =
         !existingWifiDownstream
 
+    /**
+     * A downstream is safe to treat as an orphan from this app only while its
+     * reported upstream is one of our TestNetwork TUN interfaces. Never stop an
+     * arbitrary Wi-Fi hotspot merely because the Shizuku helper reconnected.
+     */
+    fun isOwnedOrphanedWifiDownstream(output: String): Boolean =
+        hasWifiDownstream(output) &&
+            parseUpstreams(output).any { it.matches(Regex("""testtun\\d+""")) }
+
     fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
         downstreamMayBeUp || !resourcesReleased
 
