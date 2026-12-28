@@ -1114,3 +1114,10 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The newly added `dev.shizzi.ShizukuGateTest` extends the existing Shizuku gate tests with registry stale-token and invalidation cases. The new test source has not yet been compiled or executed by CI.
 - GitHub Actions workflow is active, but no workflow run associated with the latest commits was returned by the available read endpoints. The connected GitHub tools expose workflow read/log/rerun operations but no workflow-dispatch operation. Do not claim a new build or APK artifact.
 - Remaining Phase 3 exit criteria: obtain a CI run for the current branch head; confirm unit tests, Kotlin compilation, lint, and APK assembly all pass; then test Shizuku permission/revocation, helper death/rebind, Wi-Fi tether start/stop, VPN upstream pinning, and cleanup on a supported physical Android device. The implementation is not certified runtime-ready until these pass.
+
+## Phase 3 full validation trigger (2026-12-28)
+
+- Reviewed the previous Actions failure log: native HEV build, combined Xray + Shizzi AAR, Kotlin compilation, unit-test task, and APK assembly passed at that historical revision; lint then failed on an API-26 timed Process.waitFor call while minSdk is 24.
+- Reviewed the current source: the timed wait call is absent; the implementation uses deadline polling and an API-24-compatible waitFor() after destroyForcibly().
+- Reviewed the current Shizuku gate and bind-attempt tests for consistency with their production helper signatures.
+- This commit intentionally touches the workflow's configured PROJECT_STATUS.md push path to request a fresh end-to-end validation of the current branch head. The outcome must be recorded only after Actions reports it.
