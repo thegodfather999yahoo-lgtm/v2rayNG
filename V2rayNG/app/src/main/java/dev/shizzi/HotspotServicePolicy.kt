@@ -83,7 +83,7 @@ internal object HotspotServicePolicy {
      */
     fun isOwnedOrphanedWifiDownstream(output: String): Boolean =
         hasWifiDownstream(output) &&
-            parseUpstreams(output).any { it.matches(Regex("""testtun\\d+""")) }
+            parseUpstreams(output).any { it.matches(Regex("""testtun\d+""")) }
 
     fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
         downstreamMayBeUp || !resourcesReleased
