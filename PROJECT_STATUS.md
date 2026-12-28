@@ -1130,3 +1130,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - The connected GitHub integration provides run/job inspection and failed-job rerun, but does not expose workflow dispatch or a general Actions write/trigger operation. Re-running the old failed job would validate the old commit, not the current branch, so it was not misrepresented as current validation.
 - Current source-level review found the previous timed `Process.waitFor(timeout, unit)` lint violation absent. Historical CI did complete Kotlin compilation, unit-test task, and APK assembly before lint failed, but those results predate the latest Shizuku test additions and current branch head.
 - Phase 3 remains OPEN. No current-head CI pass, current APK artifact, or physical-device runtime test has been obtained. Do not distribute or call this build release-ready until those checks are completed.
+
+
+## Phase 4 — automated development, test, and APK pipeline (2026-12-28)
+
+- Phase scope: automatically validate the Hotspot branch and produce a verifiable ARM64 Play Store debug APK artifact; do not treat a workflow definition or source commit as a successful build.
+- Audited `.github/workflows/hotspot-app-build.yml` at branch HEAD `f2587251080dab7597a8ab2334eb80c75d5bef74`. The workflow is configured for pushes to `hotspot-shizzi` when app/datapath/build inputs or this control file change, and also supports manual dispatch.
+- Pipeline stages present: recursive submodule checkout; Android SDK and pinned NDK setup; HEV native build; Go formatting, race-enabled datapath tests and vet; combined Xray + Shizzi gomobile AAR build; Play Store debug unit tests; Kotlin compilation; lint; ARM64 APK assembly; ZIP/native-library/minSdk=24 inspection; and 14-day APK artifact upload.
+- The workflow currently packages ARM64 only because the combined Shizzi gomobile AAR is built for ARM64; do not claim x86/x86_64/armeabi-v7a coverage from this workflow.
+- The current branch HEAD `f2587251080dab7597a8ab2334eb80c75d5bef74` has no GitHub check runs. The latest recorded Android packaging run is an older failed run `50387427318`; it does not validate current HEAD.
+- This status update is intentionally committed to the workflow's configured trigger path to request a fresh exact-HEAD push validation. Record the resulting run ID, conclusion, artifact, and any failing job in the next update only after observing them.
+- **Not run at task start:** local Gradle/Android SDK commands; physical POCO X4 GT/MIUI validation. This connected session has GitHub repository read/write operations but no local Android build runner or workflow-dispatch action.
+- Exit criteria: exact-HEAD workflow success; required test/compile/lint/APK/native/minSdk checks all green; artifact actually present and downloadable; device runtime checks separately completed. Until then Phase 4 remains in progress and no APK is certified release-ready.
