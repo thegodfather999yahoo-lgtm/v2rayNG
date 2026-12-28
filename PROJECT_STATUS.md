@@ -1121,3 +1121,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Reviewed the current source: the timed wait call is absent; the implementation uses deadline polling and an API-24-compatible waitFor() after destroyForcibly().
 - Reviewed the current Shizuku gate and bind-attempt tests for consistency with their production helper signatures.
 - This commit intentionally touches the workflow's configured PROJECT_STATUS.md push path to request a fresh end-to-end validation of the current branch head. The outcome must be recorded only after Actions reports it.
+
+
+## Phase 3 execution attempt result (2026-12-28)
+
+- Pushed validation-trigger commit `75071c091781030d904850bcb7313b65e7fe5cd3` on `hotspot-shizzi`; the workflow's path filter explicitly includes `PROJECT_STATUS.md`.
+- Queried GitHub Actions for that exact commit and the branch's latest runs after the push. No new run was created; the latest available run remains the older failed run `50387427318` from 2026-12-18, on a different commit.
+- The connected GitHub integration provides run/job inspection and failed-job rerun, but does not expose workflow dispatch or a general Actions write/trigger operation. Re-running the old failed job would validate the old commit, not the current branch, so it was not misrepresented as current validation.
+- Current source-level review found the previous timed `Process.waitFor(timeout, unit)` lint violation absent. Historical CI did complete Kotlin compilation, unit-test task, and APK assembly before lint failed, but those results predate the latest Shizuku test additions and current branch head.
+- Phase 3 remains OPEN. No current-head CI pass, current APK artifact, or physical-device runtime test has been obtained. Do not distribute or call this build release-ready until those checks are completed.
