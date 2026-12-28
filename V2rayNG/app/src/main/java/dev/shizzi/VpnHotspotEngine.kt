@@ -152,6 +152,56 @@ internal class VpnHotspotEngine(private val context: Context) {
         }
     }
 
+
+    /**
+     * Recovers only a downstream whose live tethering report still points at this
+     * app's TestNetwork interface. If ownership is ambiguous, leave Wi-Fi untouched.
+     */
+    @Synchronized
+    fun releaseOrphanedDownstream(types: Array<String>): String {
+        if (types.isEmpty() || types.any { !it.equals("WIFI", ignoreCase = true) }) {
+            state = "ERROR"
+            detail = "Only explicitly requested Wi-Fi orphan recovery is supported"
+            return status()
+        }
+        val snapshot = runDumpsysTethering()
+        if (snapshot == null) {
+            state = "ERROR"
+            detail = "Cannot inspect tethering state; left downstream untouched"
+            return status()
+        }
+        if (!HotspotServicePolicy.isOwnedOrphanedWifiDownstream(snapshot)) {
+            state = "IDLE"
+            detail = if (HotspotServicePolicy.hasWifiDownstream(snapshot)) {
+                "Wi-Fi hotspot detected but ownership is not provable; left it untouched"
+            } else {
+                "No orphaned project-owned Wi-Fi downstream detected"
+            }
+            return status()
+        }
+
+        // The TestNetwork interface is the ownership proof. From here on, treat the
+        // downstream as possibly active and retain fail-closed cleanup semantics.
+        downstreamMayBeUp = true
+        state = "STOPPING"
+        isRunning = false
+        if (!stopDownstreamAndConfirm()) {
+            state = "ERROR"
+            detail = "Owned orphaned Wi-Fi downstream could not be confirmed stopped; protected cleanup retained"
+            startCleanupRetry()
+            return status()
+        }
+        if (!releaseResources()) {
+            state = "ERROR"
+            detail = "Owned orphaned Wi-Fi downstream stopped; protected resource cleanup is retrying"
+            startCleanupRetry()
+            return status()
+        }
+        state = "IDLE"
+        detail = "Recovered and stopped the orphaned project-owned Wi-Fi downstream"
+        return status()
+    }
+
     @Synchronized
     fun stop(): String {
         if (!hasOwnedResources() && !downstreamMayBeUp) {
