@@ -22,4 +22,24 @@ class HotspotServicePolicyTest {
         assertFalse(HotspotServicePolicy.isSoleUpstream("testtun0", listOf("wlan0")))
         assertFalse(HotspotServicePolicy.isSoleUpstream("testtun0", listOf("testtun0", "rmnet_data0")))
     }
+
+    @Test
+    fun orphanRecoveryRequiresWifiDownstreamAndOwnedTestNetworkUpstream() {
+        val owned = """
+            TetheringStateMachine wlan0 - TetheredState - lastError = 0
+            Current upstream interface(s): testtun0
+        """.trimIndent()
+        val userHotspot = """
+            TetheringStateMachine wlan0 - TetheredState - lastError = 0
+            Current upstream interface(s): rmnet_data0
+        """.trimIndent()
+        val noWifiDownstream = """
+            Current upstream interface(s): testtun0
+        """.trimIndent()
+
+        assertTrue(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(owned))
+        assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(userHotspot))
+        assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream(noWifiDownstream))
+        assertFalse(HotspotServicePolicy.isOwnedOrphanedWifiDownstream("unreadable"))
+    }
 }
