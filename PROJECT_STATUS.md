@@ -1082,3 +1082,16 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` in this environment. A push-triggered workflow is expected for app/test source changes, but no successful run has yet been observed.
 - **Not run:** Shizuku permission grant/revoke, helper process death/rebind, Wi-Fi tether start/stop, VPN loss/reconnect, and MIUI/POCO X4 GT physical-device scenarios. These require an emulator or the user's device.
 - Phase 3 source implementation is present; its full completion remains conditional on the exact-HEAD Android checks and real-device lifecycle verification. Do not mark the feature runtime-verified or release-ready yet.
+
+
+## Phase 2 continuation — late callback failure gate regression (2026-12-28)
+
+- Continued the Hotspot safety audit on `hotspot-shizzi` and reviewed `TetherStartGate.kt`, `TetherStartGateTest.kt`, and the framework callback path in `VpnHotspotEngine.kt`.
+- Added a regression test proving that if publishing a late successful tether-start callback throws, the gate remains pending and protected resources cannot be released. This covers the fail-closed behavior of the callback publication boundary; it does not prove Android framework behavior.
+- Changed file: `V2rayNG/app/src/test/java/dev/shizzi/TetherStartGateTest.kt`.
+- Test commit: `e8f21391dd887de46e6e10da6c49cb0ddfebea61`.
+- Queried exact-commit push workflow runs and combined status after the commit: no workflow runs and no status checks were returned.
+- **Not run:** the new JUnit test, `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`. No Gradle/Android SDK runner or workflow-dispatch action is available in this session.
+- **Not run:** POCO X4 GT/MIUI validation for delayed framework callbacks, Shizuku helper loss/rebind, VPN loss/reconnect, and hotspot client traffic/no-leak behavior.
+- Phase 2 is **not complete**: the full home-screen redesign and resolution of the full-tunnel/Per-app Proxy UI mismatch remain outstanding; exact-HEAD Android/Go CI and physical-device validation are still required. No APK is verified or install-ready.
+- No Xray, DNS, IPv6 configuration, profiles, protocols, or existing VPN routing behavior was changed in this continuation.
