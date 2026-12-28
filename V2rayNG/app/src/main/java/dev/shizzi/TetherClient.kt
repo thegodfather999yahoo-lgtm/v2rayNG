@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.annotation.RequiresApi
 import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.handler.MmkvManager
+import org.json.JSONObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -54,14 +56,25 @@ class TetherClient(context: Context) {
         operationMutex.withLock {
             val service = requireService()
             verifyContract(service.contractVersion)
-            if (recoveryRequired) {
-                // A binder loss may leave a Wi-Fi downstream behind. The new helper
-                // stops it only when its live upstream proves TestNetwork ownership.
-                val recovery = service.releaseOrphanedDownstream(arrayOf("WIFI"))
-                recoveryRequired = false
-                if (!recovery.isNullOrBlank()) return@withLock recovery
+            val current = service.status
+            val marker = recoveryRequired || MmkvManager.decodeSettingsBool(RECOVERY_MARKER_KEY, false)
+            if (!marker) return@withLock current
+
+            val currentJson = JSONObject(current)
+            // Do not tear down a helper that survived the app-side binder interruption.
+            // Its ACTIVE state proves the original engine still owns the live session.
+            if (currentJson.optString("state") == "ACTIVE" || currentJson.optBoolean("cleanupPending")) {
+                return@withLock current
             }
-            service.status
+
+            // A restarted helper has no old in-memory handles. Recover only if dumpsys
+            // proves that Wi-Fi still uses this app's TestNetwork upstream.
+            val recovery = service.releaseOrphanedDownstream(arrayOf("WIFI"))
+            if (!recovery.isNullOrBlank()) {
+                if (isConfirmedIdle(recovery)) setRecoveryMarker(false)
+                return@withLock recovery
+            }
+            current
         }
     }
 
@@ -73,7 +86,12 @@ class TetherClient(context: Context) {
         operationMutex.withLock {
             val service = requireService()
             verifyContract(service.contractVersion)
-            service.start(logging, vpnMode, "OFF", true, dnsServers)
+            // Persist intent before creating downstream resources so a later app-process
+            // restart can request ownership-checked recovery if the helper also disappears.
+            setRecoveryMarker(true)
+            val result = service.start(logging, vpnMode, "OFF", true, dnsServers)
+            if (isConfirmedIdle(result)) setRecoveryMarker(false)
+            result
         }
     }
 
@@ -81,7 +99,9 @@ class TetherClient(context: Context) {
         operationMutex.withLock {
             val service = requireService()
             verifyContract(service.contractVersion)
-            service.stop()
+            val result = service.stop()
+            if (isConfirmedIdle(result)) setRecoveryMarker(false)
+            result
         }
     }
 
@@ -180,7 +200,7 @@ class TetherClient(context: Context) {
             val wasBound = remote != null || deathRecipient != null
             invalidateAttempt(attempt, remove = true)
             if (wasBound) {
-                recoveryRequired = true
+                markRecoveryRequired()
                 onServiceLost?.invoke()
             }
         }
@@ -197,7 +217,7 @@ class TetherClient(context: Context) {
         val recipient = IBinder.DeathRecipient {
             synchronized(this@TetherClient) {
                 if (clearRemote()) {
-                    recoveryRequired = true
+                    markRecoveryRequired()
                     onServiceLost?.invoke()
                 }
             }
@@ -267,8 +287,26 @@ class TetherClient(context: Context) {
         invalidateActiveAttempt(remove)
     }
 
+    private fun markRecoveryRequired() {
+        recoveryRequired = true
+        runCatching { MmkvManager.encodeSettings(RECOVERY_MARKER_KEY, true) }
+    }
+
+    private fun setRecoveryMarker(enabled: Boolean) {
+        check(MmkvManager.encodeSettings(RECOVERY_MARKER_KEY, enabled)) {
+            "Could not persist Hotspot recovery ownership state"
+        }
+        recoveryRequired = enabled
+    }
+
+    private fun isConfirmedIdle(raw: String): Boolean = runCatching {
+        val json = JSONObject(raw)
+        json.optString("state") == "IDLE" && !json.optBoolean("cleanupPending")
+    }.getOrDefault(false)
+
     companion object {
         private const val SERVICE_TAG = "v2rayng-hotspot"
         private const val BIND_TIMEOUT_MS = 20_000L
+        private const val RECOVERY_MARKER_KEY = "HOTSPOT_OWNED_SESSION_RECOVERY_REQUIRED"
     }
 }
