@@ -1061,3 +1061,13 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Not run: the new JVM policy test itself, the existing 500-iteration tether-start race test, exact-HEAD CI, and physical-device Shizuku helper-death/rebind/recovery scenarios on POCO X4 GT/MIUI. Source review is not test execution.
 - Residual limitation: if the helper dies and Android has already replaced/removed the TestNetwork upstream so the live tethering report no longer contains testtunN, ownership cannot be proven from current system diagnostics. Recovery deliberately refuses to stop that Wi-Fi hotspot to avoid shutting down a user-owned hotspot. A persistent marker records the previous app session, but it does not override this live ownership check.
 - No Xray, DNS, IPv6 configuration, VPN profiles, protocols, or existing VPN routing configuration was removed or changed in this phase. No APK is generated or verified.
+
+
+## Phase 1 safety audit follow-up (2026-12-28)
+
+- Re-reviewed the ownership predicate used by orphaned Wi-Fi downstream recovery.
+- Tightened the predicate: recovery now requires exactly one parsed upstream and that upstream must match `testtunN`. Mixed upstream reports (for example `testtun0` plus `rmnet_data0`) are treated as ambiguous and left untouched.
+- Added a regression fixture asserting mixed upstreams are not classified as an app-owned orphan.
+- Commits: policy `2de8e11b41793f9922f3f3de28e2d216ccab636d`; regression test `8ea0095861c775817ad8015d e0272b3eaecb90a`.replace(" ","")
+- **Not run:** JVM/Android tests, Kotlin compilation, lint, Go race tests/vet, ARM64 APK assembly, and POCO X4 GT/MIUI runtime recovery scenarios. The connected GitHub integration provides read and rerun operations but no workflow-dispatch operation; no exact-HEAD Actions run or check result is available.
+- The implementation remains source-complete but not build- or runtime-verified. No APK is verified.
