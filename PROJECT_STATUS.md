@@ -5,9 +5,9 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `ba8062c577b949e30a6710cf8ee2ac05f850a139`
+- Current recorded branch HEAD before this log update: `583e73f746b6ee90c554ccdaa82c5f469e435051`
 - Status: **The Shizuku helper, in-app Hotspot screen, and IPv4 VPN-bound datapath are present in source. Branch HEAD `ba8062c577b949e30a6710cf8ee2ac05f850a139` has no associated GitHub Actions run or combined status check at the time of this update; Android/Go CI and physical-device validation remain pending. No APK is verified.**
-- Last updated: 2026-12-24
+- Last updated: 2026-12-28
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
 ---
@@ -1015,3 +1015,17 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Remaining safety edge case:** a user/OEM can change tethering state in the narrow interval after the second state check and while the asynchronous platform start request is being processed. The current callback/timeout ownership model still needs device-level verification and may conservatively retain protected resources on an ambiguous start result. Do not claim all pre-existing/racing hotspot cases are proven safe until this is addressed.
 - **Not run:** `:app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, `:app:assemblePlaystoreDebug`, and physical-device tests. GitHub Actions returned zero push workflow runs and zero status checks for exact HEAD `41635db5ea2afc6fc8fe58e16e5a93be48184f66`; no build result is available.
 - No Xray, DNS, IPv6, protocol, or existing VPN routing configuration was removed or changed in this task. No APK is claimed as generated or verified.
+
+
+## Continuation — late tether callback race regression (2026-12-28)
+
+- Exact branch HEAD before this status update: `583e73f746b6ee90c554ccdaa82c5f469e435051`.
+- Re-read the repository-root `AGENTS.md`, the current Hotspot activity, Shizuku service/client, VPN hotspot engine, tether-start gate, and its JVM tests.
+- Added a concurrent regression test to `TetherStartGateTest.kt`: 500 synchronized-start races between cleanup and a late successful framework callback. The assertion verifies cleanup never releases protected resources, the late callback publishes the downstream-up state before clearing the pending gate, and the gate remains non-releasable afterward.
+- Test source commit: `583e73f746b6ee90c554ccdaa82c5f469e435051`.
+- **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`. No Gradle/Android SDK build runner is available through this connected session.
+- **Not run:** the 500-iteration JUnit race test itself; source was committed but no test execution result is available.
+- **Not run:** exact-HEAD GitHub Actions validation and physical POCO X4 GT/MIUI scenarios. The connected GitHub integration exposes no workflow-dispatch action; prior exact-HEAD queries returned no Actions runs or combined checks.
+- UI-scoped guide `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md` remains absent. Per repository rules, no Compose UI files were changed.
+- Existing open risks remain: Shizuku helper-death/orphaned downstream recovery is not proven; the main home-screen redesign is incomplete; current full-tunnel policy and the visible Per-app Proxy controls need reconciliation; no APK is verified or install-ready.
+- No Xray, DNS, IPv6 configuration, profile formats, or existing VPN protocol code was changed.
