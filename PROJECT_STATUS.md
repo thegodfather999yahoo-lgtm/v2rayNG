@@ -1164,3 +1164,14 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** exact-HEAD GitHub Actions validation or POCO X4 GT/MIUI runtime validation. The available GitHub Actions tools expose run inspection and rerun operations, but no workflow-dispatch operation; rerunning a historical failed job would not validate the current source.
 - No Kotlin source, resources, manifest, Xray, DNS, IPv6 configuration, profiles, protocols, or VPN routing behavior changed in this continuation. No APK was built or verified.
 - Phase 2 remains OPEN: complete home-screen redesign, resolution of the Per-app Proxy/full-tunnel UI mismatch under a valid UI instruction guide, exact-HEAD Android/Go validation, and physical-device verification remain required.
+
+
+## Phase 4 — Part 3: APK pipeline execution and artifact verification audit (2026-12-29)
+
+- Re-read this control file and inspected `.github/workflows/hotspot-app-build.yml` on `hotspot-shizzi`.
+- Confirmed the workflow definition includes: recursive submodule checkout; Android SDK + pinned NDK setup; HEV ARM64 native build; Go formatting, race-enabled datapath tests and vet; combined Xray + Shizzi gomobile AAR build; Play Store debug unit tests; Kotlin compilation; lint; ARM64 APK assembly; APK ZIP/native-library checks; manifest `minSdk=24` check; and 14-day artifact upload.
+- Confirmed the workflow is configured for pushes to `hotspot-shizzi` on relevant app/datapath/build/control-file paths and has a `workflow_dispatch` trigger.
+- Queried push-event workflow runs for exact source HEAD `ec7c02e66c9482a0ebb974da4a92c7071da58882`: zero runs returned. Therefore no exact-HEAD CI execution or APK artifact can be verified in this session.
+- The connected GitHub tool surface exposes workflow-run inspection, job/log/artifact reads, and reruns, but no workflow-dispatch operation. A rerun of an older failed run would validate an older commit, not the current source, so it was not used as a substitute.
+- Workflow source review only; **not run**: Go race tests/vet, Gradle unit tests, Kotlin compilation, lint, APK assembly, APK manifest/native-library inspection, artifact upload/download, or physical POCO X4 GT/MIUI runtime tests.
+- Result: Phase 4 Part 3 remains BLOCKED on obtaining a push-triggered or manually dispatched run for the current branch HEAD. No APK is built, verified, or ready to install based on evidence available here. Preserve Xray, DNS, IPv6 scope decision, existing VPN features, Android 14 compatibility, and `minSdk 24`.
