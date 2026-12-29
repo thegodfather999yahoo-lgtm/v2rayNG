@@ -1150,3 +1150,17 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - Queried the exact commit's push workflow runs and GitHub check-runs after the commit: zero workflow runs and zero check-runs were returned. The repository's workflow remains active, but no current-head execution was observed.
 - The available GitHub connection exposes workflow/run reads and reruns, but no `workflow_dispatch` action. Re-running the historical failed job would validate its old commit, not this HEAD, so it was deliberately not presented as Phase 4 validation.
 - Phase 4 is **pipeline-configured but not execution-verified**. No current-head test, lint, APK build, artifact upload, or APK inspection result is available. Do not mark Phase 4 complete until an exact-HEAD Actions run and artifact are observed.
+
+
+
+## Phase 2 continuation — UI scope and callback gate review (2026-12-29)
+
+- Re-read this project control file and confirmed the working branch is `hotspot-shizzi`, repository `thegodfather999yahoo-lgtm/v2rayNG`, current branch HEAD before this record: `ec7c02e66c9482a0ebb974da4a92c7071da58882`.
+- Re-inspected the current UI entry points: `MainScreen.kt`, `MainDrawer.kt`, `MainTopBar.kt`, `MainBottomBar.kt`, and `SettingsActivity.kt`. The current home screen still uses the existing server pager, top app bar, drawer, and floating connection bar; the full home-screen redesign remains outstanding. The drawer still exposes Per-app Proxy while the project status records full-tunnel routing, so the UI/policy mismatch remains unresolved.
+- Confirmed the repository tree contains the root `AGENTS.md` and service-scoped `AGENTS.md`, but no UI-scoped `V2rayNG/app/src/main/java/com/v2ray/ang/ui/AGENTS.md`. The upstream `2dust/v2rayNG` master tree also has no UI-scoped guide. The root guide requires that scoped guide to be read before changing UI files; therefore no UI source was edited in this continuation rather than bypassing the repository's instruction boundary.
+- Compared the branch root `AGENTS.md` with the canonical upstream master copy through GitHub; the visible contents match. A local Git worktree, remote fetch, and required instruction-file diff commands are unavailable through the connected GitHub API session.
+- Re-reviewed `TetherStartGate.kt`, `TetherStartGateTest.kt`, and the framework callback path in `VpnHotspotEngine.kt`. The existing test covers timeout, late success, callback publication failure, and a 500-iteration cleanup/callback race. No additional source change was justified by this read-only review.
+- **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug`; this session has no checked-out Gradle worktree or Android SDK runner.
+- **Not run:** exact-HEAD GitHub Actions validation or POCO X4 GT/MIUI runtime validation. The available GitHub Actions tools expose run inspection and rerun operations, but no workflow-dispatch operation; rerunning a historical failed job would not validate the current source.
+- No Kotlin source, resources, manifest, Xray, DNS, IPv6 configuration, profiles, protocols, or VPN routing behavior changed in this continuation. No APK was built or verified.
+- Phase 2 remains OPEN: complete home-screen redesign, resolution of the Per-app Proxy/full-tunnel UI mismatch under a valid UI instruction guide, exact-HEAD Android/Go validation, and physical-device verification remain required.
