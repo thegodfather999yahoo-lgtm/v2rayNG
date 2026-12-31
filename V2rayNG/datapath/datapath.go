@@ -15,6 +15,7 @@ import (
 	"gvisor.dev/gvisor/pkg/tcpip/header"
 	"gvisor.dev/gvisor/pkg/tcpip/link/fdbased"
 	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
+	"gvisor.dev/gvisor/pkg/tcpip/network/ipv6"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
 	"gvisor.dev/gvisor/pkg/tcpip/transport/icmp"
 	"gvisor.dev/gvisor/pkg/tcpip/transport/tcp"
@@ -116,7 +117,7 @@ func (s *Session) Stop() {
 // newNetStack builds the netstack over tunFD with a promiscuous NIC that
 // routes every destination to it.
 func newNetStack(tunFD int, mtu int) (*stack.Stack, error) {
-	// This embedded datapath intentionally supports IPv4 only.
+	// Register both IP families so tethered clients retain dual-stack connectivity.
 	netStack := newProtocolStack()
 
 	endpoint, err := fdbased.New(&fdbased.Options{
@@ -140,20 +141,24 @@ func newNetStack(tunFD int, mtu int) (*stack.Stack, error) {
 
 	netStack.SetRouteTable([]tcpip.Route{
 		{Destination: header.IPv4EmptySubnet, NIC: nicID},
+		{Destination: header.IPv6EmptySubnet, NIC: nicID},
 	})
 	return netStack, nil
 }
 
- 
-// newProtocolStack deliberately registers IPv4 only. Keep this in one place so
-// the production datapath and its protocol-family regression test share config.
+// newProtocolStack keeps the production datapath and its protocol-family test
+// on the same IPv4/IPv6 network and ICMP configuration.
 func newProtocolStack() *stack.Stack {
 	return stack.New(stack.Options{
-		NetworkProtocols: []stack.NetworkProtocolFactory{ipv4.NewProtocol},
+		NetworkProtocols: []stack.NetworkProtocolFactory{
+			ipv4.NewProtocol,
+			ipv6.NewProtocol,
+		},
 		TransportProtocols: []stack.TransportProtocolFactory{
 			tcp.NewProtocol,
 			udp.NewProtocol,
 			icmp.NewProtocol4,
+			icmp.NewProtocol6,
 		},
 	})
 }
