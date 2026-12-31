@@ -31,6 +31,7 @@ class ObserverCallbackGateTest {
         val gate = ObserverCallbackGate()
         val callbackEntered = CountDownLatch(1)
         val releaseCallback = CountDownLatch(1)
+        val stopStarted = CountDownLatch(1)
         val deactivationFinished = CountDownLatch(1)
         val callbackCompleted = AtomicBoolean(false)
         gate.activate()
@@ -46,10 +47,12 @@ class ObserverCallbackGateTest {
         assertTrue(callbackEntered.await(2, TimeUnit.SECONDS))
 
         val stopThread = Thread {
+            stopStarted.countDown()
             gate.deactivate()
             deactivationFinished.countDown()
         }
         stopThread.start()
+        assertTrue(stopStarted.await(2, TimeUnit.SECONDS))
 
         assertFalse(deactivationFinished.await(100, TimeUnit.MILLISECONDS))
         releaseCallback.countDown()
