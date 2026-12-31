@@ -13,12 +13,13 @@ internal class ObserverCallbackGate {
     private var active = false
 
     @Synchronized
-    fun activate(register: () -> Unit = {}): Boolean {
+    fun activate(register: () -> Unit = {}, rollback: () -> Unit = {}): Boolean {
         if (active) return false
         active = true
         try {
             register()
         } catch (failure: Throwable) {
+            runCatching(rollback).onFailure(failure::addSuppressed)
             active = false
             throw failure
         }
@@ -60,6 +61,10 @@ class ShizukuStateObserver(
                 Shizuku.addRequestPermissionResultListener(permissionResult, mainHandler)
                 Shizuku.addBinderReceivedListenerSticky(binderReceived, mainHandler)
                 Shizuku.addBinderDeadListener(binderDead, mainHandler)
+            }, rollback = {
+                Shizuku.removeBinderReceivedListener(binderReceived)
+                Shizuku.removeBinderDeadListener(binderDead)
+                Shizuku.removeRequestPermissionResultListener(permissionResult)
             }) return
         publish()
     }
