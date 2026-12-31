@@ -27,6 +27,19 @@ class ObserverCallbackGateTest {
     }
 
     @Test
+    fun failedRegistrationRollsBackTheActiveState() {
+        val gate = ObserverCallbackGate()
+        assertTrue(runCatching {
+            gate.activate { error("registration failed") }
+        }.isFailure)
+
+        var calls = 0
+        gate.dispatch { calls++ }
+        assertTrue(gate.activate())
+        assertEquals(0, calls)
+    }
+
+    @Test
     fun deactivationWaitsForAnInFlightCallbackAndBlocksQueuedCallbacks() {
         val gate = ObserverCallbackGate()
         val callbackEntered = CountDownLatch(1)
