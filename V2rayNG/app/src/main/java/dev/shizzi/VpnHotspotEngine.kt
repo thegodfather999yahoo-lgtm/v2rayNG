@@ -311,7 +311,7 @@ internal class VpnHotspotEngine(private val context: Context) {
             }
         }
         // Do not fall back to the interface-only overload: it cannot guarantee the
-        // IPv4 DNS configuration that the protected tethering network requires.
+        // dual-stack DNS configuration that the protected tethering network requires.
         val method = owner.getMethod(
             "setupTestNetwork",
             LinkProperties::class.java,
