@@ -1201,3 +1201,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` — no local Gradle/Android SDK worktree is available in this connected session.
 - **Not run:** physical Shizuku binder-death/rebind and screen-stop callback scenarios on POCO X4 GT/MIUI — no device/emulator execution channel is connected.
 - No Xray, DNS, IPv6 scope, VPN profiles, protocols, or existing routing configuration was changed. No APK was built or verified. Phase 3 remains open until exact-HEAD Android checks and device lifecycle scenarios pass.
+
+
+### Phase 3 lifecycle-gate refinement (2026-12-31)
+
+- Follow-up review removed a possible lock-order hazard from the first gate revision: listener registration/removal and callback dispatch are now serialized by the same gate, without nesting an observer monitor around the callback. This also closes the start-vs-stop race where stop could remove listeners before a concurrent start finished registering them.
+- Registration failure rolls the gate back to inactive. Added a regression test for that rollback.
+- Final implementation commit: `0717dbea8d203b62f8e46ea73e534e4241ecb2ec`.
+- Final test commit: `7e000e4bbb7e4339eac4dfc1ec5047e8f867369f`.
+- The earlier callback-gate implementation/test commits remain in branch history; the two commits above are the final refinement and test coverage. Exact-HEAD Actions status is still pending; no build/test result is inferred from source commits.
