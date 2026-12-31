@@ -1186,3 +1186,18 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - No application source or build workflow was changed in this audit. No Xray, DNS, IPv6, profiles, protocols, or VPN routing behavior was changed.
 - **Not run:** exact-HEAD Go race tests/vet, Play Store debug unit tests, Kotlin compilation, lint, APK assembly, APK ZIP/native/minSdk inspection, artifact upload, and POCO X4 GT/MIUI runtime tests. The connected session has no local Gradle/Android SDK runner and no Actions dispatch operation; no exact-HEAD Actions run was returned.
 - Phase 4 remains **not execution-verified**. No current-head APK is built, inspected, or available for installation. Continue only when a push-triggered run is observed or an Actions-capable runner is available.
+
+
+## Phase 3 continuation — serialize Shizuku observer shutdown (2026-12-31)
+
+- Re-read the current branch control file and root `AGENTS.md`; the UI-scoped guide remains absent, so no Compose UI files were changed. The work stayed within the `dev.shizzi` observer lifecycle.
+- Found a lifecycle race in `ShizukuStateObserver.publish()`: it previously copied the `observing` flag under synchronization and invoked the callback after releasing the monitor. A concurrent `stop()` could return before that already-queued callback was delivered, allowing a stopped screen/service owner to receive a stale state update.
+- Added `ObserverCallbackGate` to serialize callback dispatch with activation/deactivation. Deactivation now waits for an in-flight callback to finish, and callbacks queued after deactivation are ignored. Start/stop remain idempotent.
+- Changed files:
+  - `V2rayNG/app/src/main/java/dev/shizzi/ShizukuStateObserver.kt` — use the lifecycle gate for listener activation, deactivation, and state delivery.
+  - `V2rayNG/app/src/test/java/dev/shizzi/ObserverCallbackGateTest.kt` — cover inactive/active delivery, idempotent transitions, stop-vs-callback ordering, and suppression of queued callbacks.
+- Commits: implementation `7ca68e58937605399b598ecc5a5be35c0314aa26`; regression test initial commit `91fead6be9cd938f08f75922fa60fd220e948efa`; assertion cleanup `342cdfed8f4087a6909433aaf2cc959706a4a993`; deterministic race-test synchronization `5aae30e44496a2ff82add1f2566dcb53be25919b`.
+- Queried GitHub Actions for push runs on exact test commit `5aae30e44496a2ff82add1f2566dcb53be25919b`: zero runs returned. This is not a passing CI result.
+- **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` — no local Gradle/Android SDK worktree is available in this connected session.
+- **Not run:** physical Shizuku binder-death/rebind and screen-stop callback scenarios on POCO X4 GT/MIUI — no device/emulator execution channel is connected.
+- No Xray, DNS, IPv6 scope, VPN profiles, protocols, or existing routing configuration was changed. No APK was built or verified. Phase 3 remains open until exact-HEAD Android checks and device lifecycle scenarios pass.
