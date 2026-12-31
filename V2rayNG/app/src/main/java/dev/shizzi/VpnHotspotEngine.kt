@@ -16,6 +16,7 @@ import androidx.annotation.RequiresApi
 import datapath.Datapath
 import datapath.Session
 import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
@@ -258,36 +259,35 @@ internal class VpnHotspotEngine(private val context: Context) {
         val custom = text.split(Regex("[\\s,]+")).filter(String::isNotBlank)
         if (custom.isNotEmpty()) {
             return custom.map { literal ->
-                val address = parseIpv4Literal(literal)
-                    ?: error("DNS must contain IPv4 literals only: $literal")
-                address
+                HotspotServicePolicy.parseIpLiteral(literal)
+                    ?: error("DNS values must be numeric IPv4 or IPv6 literals: $literal")
             }.distinct()
         }
         val vpnDns = connectivity.getLinkProperties(vpn)?.dnsServers.orEmpty()
-            .filterIsInstance<Inet4Address>()
+            .filter { it is Inet4Address || it is Inet6Address }
         return vpnDns.ifEmpty { listOf(InetAddress.getByName("1.1.1.1") as Inet4Address) }
     }
-
-    private fun parseIpv4Literal(value: String): Inet4Address? =
-        HotspotServicePolicy.parseIpv4Literal(value)
 
     private fun createTun(owner: Class<*>, manager: Any): Any {
         // TestNetworkManager is @TestApi and its TUN creator is hidden from the SDK;
         // reflection is required on Android 10+ until Android exposes a stable public API.
-        val address = LinkAddress::class.java
+        val addressConstructor = LinkAddress::class.java
             .getDeclaredConstructor(InetAddress::class.java, Int::class.javaPrimitiveType)
             .apply { isAccessible = true }
-            .newInstance(InetAddress.getByName(TUN_ADDRESS), TUN_PREFIX)
+        val addresses = listOf(
+            addressConstructor.newInstance(InetAddress.getByName(TUN_ADDRESS), TUN_PREFIX),
+            addressConstructor.newInstance(InetAddress.getByName(TUN_ADDRESS_V6), TUN_PREFIX_V6),
+        )
         val collection = runCatching {
             owner.getMethod("createTunInterface", java.util.Collection::class.java)
-                .invoke(manager, listOf(address))
+                .invoke(manager, addresses)
         }.getOrNull()
         if (collection != null) return collection
 
         val arrayType = Class.forName("[Landroid.net.LinkAddress;")
         val method = owner.getMethod("createTunInterface", arrayType)
-        val array = java.lang.reflect.Array.newInstance(LinkAddress::class.java, 1)
-        java.lang.reflect.Array.set(array, 0, address)
+        val array = java.lang.reflect.Array.newInstance(LinkAddress::class.java, addresses.size)
+        addresses.forEachIndexed { index, address -> java.lang.reflect.Array.set(array, index, address) }
         return method.invoke(manager, array)
             ?: error("createTunInterface returned null")
     }
@@ -304,7 +304,7 @@ internal class VpnHotspotEngine(private val context: Context) {
             setInterfaceName(name)
             dns.forEach { address ->
                 // LinkProperties.addDnsServer is hidden from the public compile SDK.
-                // Keep the TestNetwork DNS list explicit without introducing an SDK dependency.
+                // Keep both address families in the TestNetwork DNS list without adding an SDK dependency.
                 LinkProperties::class.java
                     .getMethod("addDnsServer", InetAddress::class.java)
                     .invoke(this, address)
@@ -675,6 +675,8 @@ internal class VpnHotspotEngine(private val context: Context) {
         private const val TAG = "ShizziVpnHotspot"
         private const val TUN_ADDRESS = "192.0.2.2"
         private const val TUN_PREFIX = 24
+        private const val TUN_ADDRESS_V6 = "2001:db8::2"
+        private const val TUN_PREFIX_V6 = 64
         private const val TUN_MTU = 1500
         private const val WIFI_TETHERING = 0
         private const val TEST_NETWORK_TIMEOUT_MS = 10_000L
