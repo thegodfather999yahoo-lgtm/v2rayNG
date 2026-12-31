@@ -1207,6 +1207,9 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 
 - Follow-up review removed a possible lock-order hazard from the first gate revision: listener registration/removal and callback dispatch are now serialized by the same gate, without nesting an observer monitor around the callback. This also closes the start-vs-stop race where stop could remove listeners before a concurrent start finished registering them.
 - Registration failure rolls the gate back to inactive. Added a regression test for that rollback.
-- Final implementation commit: `0717dbea8d203b62f8e46ea73e534e4241ecb2ec`.
-- Final test commit: `7e000e4bbb7e4339eac4dfc1ec5047e8f867369f`.
+- Final implementation commit at this update: `08179e89e5a66703a943f4334687c14c34e92932`.
+- Final test commit at this update: `0970d5eb30518422b2703fcdd1c7a552541b0e2a`.
 - The earlier callback-gate implementation/test commits remain in branch history; the two commits above are the final refinement and test coverage. Exact-HEAD Actions status is still pending; no build/test result is inferred from source commits.
+
+
+- Additional failure-path hardening: listener registration now rolls back already-added Shizuku listeners if a later registration step throws; the regression test asserts rollback executes and the gate returns to inactive. Commits: implementation `08179e89e5a66703a943f4334687c14c34e92932`; test `0970d5eb30518422b2703fcdd1c7a552541b0e2a`.
