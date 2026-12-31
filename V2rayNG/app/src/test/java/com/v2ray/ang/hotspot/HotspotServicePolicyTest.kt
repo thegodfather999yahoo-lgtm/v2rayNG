@@ -1,5 +1,6 @@
 package com.v2ray.ang.hotspot
 
+import java.net.Inet6Address
 import dev.shizzi.HelperSessionState
 import dev.shizzi.HotspotServicePolicy
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,6 +43,15 @@ class HotspotServicePolicyTest {
         assertNull(HotspotServicePolicy.parseIpv4Literal("2001:4860:4860::8888"))
         assertNull(HotspotServicePolicy.parseIpv4Literal("256.1.1.1"))
         assertNull(HotspotServicePolicy.parseIpv4Literal("dns.example"))
+    }
+
+    @Test
+    fun dnsAcceptsNumericIpv4AndIpv6LiteralsAndRejectsHostnames() {
+        assertEquals("1.1.1.1", HotspotServicePolicy.parseIpLiteral("1.1.1.1")?.hostAddress)
+        assertTrue(HotspotServicePolicy.parseIpLiteral("2001:4860:4860::8888") is Inet6Address)
+        assertNull(HotspotServicePolicy.parseIpLiteral("dns.example"))
+        assertNull(HotspotServicePolicy.parseIpLiteral(":::"))
+        assertNull(HotspotServicePolicy.parseIpLiteral("2001:4860:4860::8888%wlan0"))
     }
 
     @Test
