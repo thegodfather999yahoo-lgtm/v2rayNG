@@ -42,6 +42,15 @@ internal object HotspotServicePolicy {
         return runCatching { InetAddress.getByName(value) as? Inet4Address }.getOrNull()
     }
 
+    /** Accept numeric IPv4 or IPv6 literals without resolving hostnames. */
+    fun parseIpLiteral(value: String): InetAddress? {
+        parseIpv4Literal(value)?.let { return it }
+        if (!value.contains(':') || !Regex("""^[0-9A-Fa-f:.]+$""").matches(value)) return null
+        return runCatching {
+            InetAddress.getByName(value).takeIf { it is java.net.Inet6Address }
+        }.getOrNull()
+    }
+
     // Kotlin raw strings require one backslash for regex escapes; doubled escapes
     // would match literal backslashes and silently miss Android tethering state lines.
     private val tetheredStateLine = Regex("""^\s*\S+\s+-\s+TetheredState\s+-""")
