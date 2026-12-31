@@ -1213,3 +1213,6 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 
 
 - Additional failure-path hardening: listener registration now rolls back already-added Shizuku listeners if a later registration step throws; the regression test asserts rollback executes and the gate returns to inactive. Commits: implementation `08179e89e5a66703a943f4334687c14c34e92932`; test `0970d5eb30518422b2703fcdd1c7a552541b0e2a`.
+
+
+- Final source review caught and corrected a Kotlin call-site syntax issue in the named registration/rollback arguments. Correction commit: `fc0fda182db2c172fe25f58515dea939ef555435`. This is a source review correction only; Kotlin compilation remains **Not run**.
