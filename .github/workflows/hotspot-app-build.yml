@@ -71,7 +71,7 @@ jobs:
           cache: true
           cache-dependency-path: V2rayNG/AndroidLibXrayLite/go.sum
 
-      - name: Test and vet the IPv4 datapath
+      - name: Test and vet the dual-stack datapath
         working-directory: V2rayNG/datapath
         run: |
           test -z "$(gofmt -l .)"
