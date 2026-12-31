@@ -3,6 +3,7 @@ package dev.shizzi
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -10,19 +11,19 @@ import org.junit.jupiter.api.Test
 class ObserverCallbackGateTest {
 
     @Test
-    fun ignoresCallbacksBeforeStartAndAfterStop() {
+    fun ignoresCallbacksBeforeStartAndAfterStopAndMakesTransitionsIdempotent() {
         val gate = ObserverCallbackGate()
         var calls = 0
 
         gate.dispatch { calls++ }
         assertTrue(gate.activate())
+        assertFalse(gate.activate())
         gate.dispatch { calls++ }
         assertTrue(gate.deactivate())
+        assertFalse(gate.deactivate())
         gate.dispatch { calls++ }
 
-        assertFalse(gate.activate().not())
-        assertFalse(gate.deactivate().not())
-        assertTrue(calls == 1)
+        assertEquals(1, calls)
     }
 
     @Test
@@ -59,6 +60,6 @@ class ObserverCallbackGateTest {
         var queuedCalls = 0
         gate.dispatch { queuedCalls++ }
         assertTrue(callbackCompleted.get())
-        assertTrue(queuedCalls == 0)
+        assertEquals(0, queuedCalls)
     }
 }
