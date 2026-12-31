@@ -5,9 +5,9 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `2c34c536b5b96406525cb38cfe41d47ac878338a`
-- Status: **Phase 1 helper-recovery implementation is committed: Shizuku binder loss is tracked across app restarts through MMKV, and a reconnected helper attempts orphan cleanup only when tethering diagnostics prove the Wi-Fi downstream uses this app's TestNetwork interface. Ambiguous ownership is left untouched and reported as ERROR. This is source-level implementation only: exact-HEAD Android tests/build, CI, and POCO device validation remain pending. No APK is verified.**
-- Last updated: 2026-12-28
+- Current recorded branch HEAD before this log update: `b780412dfeb49e13a55ca3452ae7e0647f2c656e`
+- Status: **Shizuku helper binding, state observation, binder-loss recovery, callback lifecycle hardening, and a 35-second UserService bind deadline are committed on `hotspot-shizzi`. The timeout change aligns with Shizuku's 30-second helper-start window and Shizzi upstream's documented 35-second fix. Android Gradle tests/build, exact-HEAD CI, and POCO device validation remain pending. No APK is verified.**
+- Last updated: 2026-12-31
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, and localization across all 13 configured locales. The standalone Kotlin/JVM gate harness and locale consistency checks passed, but no CI run verifies the current code. Latest source/localization commits include `22bdee649b07cf01107fed7464a88f4252e061a2` and `76cfb19ea7b2fa017c4e4bd8b4620176ca06ccad`.
 
 ---
@@ -1216,3 +1216,19 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 
 
 - Final source review caught and corrected a Kotlin call-site syntax issue in the named registration/rollback arguments. Correction commit: `fc0fda182db2c172fe25f58515dea939ef555435`. This is a source review correction only; Kotlin compilation remains **Not run**.
+
+
+## Phase 3 continuation — align Shizuku UserService bind timeout (2026-12-31)
+
+- Re-read this control file, root `AGENTS.md`, current Shizuku client/service implementation, and the upstream `carlelieser/shizzi` README/build/client sources.
+- Upstream Shizzi requires Shizuku 13.6.0+ and its current Gradle project also uses `dev.rikka.shizuku:api:13.1.5` and `provider:13.1.5`; therefore the target app's matching 13.1.5 client-library dependency was not changed. The manager/runtime requirement is separate from the compile-time API artifact.
+- Found a real bind reliability gap: target `TetherClient` waited only 20 seconds for `bindUserService`, while Shizuku's UserService startup window is 30 seconds. Upstream Shizzi issue #14 documents this timeout class and the maintainer's follow-up uses a 35-second client wait. See https://github.com/carlelieser/shizzi/issues/14 and https://github.com/carlelieser/shizzi.
+- Changed `V2rayNG/app/src/main/java/dev/shizzi/TetherClient.kt` to use a shared 35,000 ms deadline and provide a more actionable timeout message pointing to `adb logcat -s ShizukuServiceStarter:*`.
+- Added `V2rayNG/app/src/main/java/dev/shizzi/ShizukuBindPolicy.kt` with the 30,000 ms Shizuku startup window and 35,000 ms client deadline.
+- Added `V2rayNG/app/src/test/java/dev/shizzi/ShizukuBindPolicyTest.kt` to assert that the client wait exceeds the server startup window.
+- Commits: client timeout fix `e328a01dd8fb68cc31eb29e9b19cfeb59fe00f4c`; policy `403ee6c590f415f2df84a93ef9b9433b2fb05887`; regression test `b780412dfeb49e13a55ca3452ae7e0647f2c656e`.
+- Source re-fetch confirmed the client uses `ShizukuBindPolicy.BIND_TIMEOUT_MS`, the old 20-second constant is absent, and both new policy/test files are present.
+- **Not run:** `./gradlew :app:testPlaystoreDebugUnitTest`, `:app:compilePlaystoreDebugKotlin`, `:app:lintPlaystoreDebug`, and `:app:assemblePlaystoreDebug` — no local Gradle/Android SDK worktree is available through this connected GitHub session.
+- **Not run:** exact-commit GitHub Actions validation — GitHub returned zero push workflow runs for commits `e328a01dd8fb68cc31eb29e9b19cfeb59fe00f4c`, `403ee6c590f415f2df84a93ef9b9433b2fb05887`, and `b780412dfeb49e13a55ca3452ae7e0647f2c656e`.
+- **Not run:** POCO X4 GT/MIUI Shizuku startup, delayed binder callback, permission, hotspot continuity, and VPN-loss cleanup scenarios — no connected physical-device execution channel.
+- No Xray, DNS, IPv6 scope, profile formats, or existing VPN routing configuration changed. No APK was built or verified.
