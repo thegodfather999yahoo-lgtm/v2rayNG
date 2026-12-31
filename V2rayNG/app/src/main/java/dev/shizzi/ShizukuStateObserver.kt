@@ -6,23 +6,30 @@ import android.os.Looper
 import rikka.shizuku.Shizuku
 
 /**
- * Serializes observer delivery with deactivation. A callback already in progress completes
- * before deactivate() returns; queued callbacks are ignored after deactivation.
+ * Serializes observer registration, delivery, and deactivation. A callback already in progress
+ * completes before deactivate() returns; queued callbacks are ignored after deactivation.
  */
 internal class ObserverCallbackGate {
     private var active = false
 
     @Synchronized
-    fun activate(): Boolean {
+    fun activate(register: () -> Unit = {}): Boolean {
         if (active) return false
         active = true
+        try {
+            register()
+        } catch (failure: Throwable) {
+            active = false
+            throw failure
+        }
         return true
     }
 
     @Synchronized
-    fun deactivate(): Boolean {
+    fun deactivate(unregister: () -> Unit = {}): Boolean {
         if (!active) return false
         active = false
+        unregister()
         return true
     }
 
@@ -48,21 +55,21 @@ class ShizukuStateObserver(
     private val binderDead = Shizuku.OnBinderDeadListener { publish() }
     private val permissionResult = Shizuku.OnRequestPermissionResultListener { _, _ -> publish() }
 
-    @Synchronized
     fun start() {
-        if (!callbackGate.activate()) return
-        Shizuku.addRequestPermissionResultListener(permissionResult, mainHandler)
-        Shizuku.addBinderReceivedListenerSticky(binderReceived, mainHandler)
-        Shizuku.addBinderDeadListener(binderDead, mainHandler)
+        if (!callbackGate.activate {
+                Shizuku.addRequestPermissionResultListener(permissionResult, mainHandler)
+                Shizuku.addBinderReceivedListenerSticky(binderReceived, mainHandler)
+                Shizuku.addBinderDeadListener(binderDead, mainHandler)
+            }) return
         publish()
     }
 
-    @Synchronized
     fun stop() {
-        if (!callbackGate.deactivate()) return
-        Shizuku.removeBinderReceivedListener(binderReceived)
-        Shizuku.removeBinderDeadListener(binderDead)
-        Shizuku.removeRequestPermissionResultListener(permissionResult)
+        callbackGate.deactivate {
+            Shizuku.removeBinderReceivedListener(binderReceived)
+            Shizuku.removeBinderDeadListener(binderDead)
+            Shizuku.removeRequestPermissionResultListener(permissionResult)
+        }
     }
 
     private fun publish() {
