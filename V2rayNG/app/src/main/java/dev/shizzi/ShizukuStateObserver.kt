@@ -57,15 +57,19 @@ class ShizukuStateObserver(
     private val permissionResult = Shizuku.OnRequestPermissionResultListener { _, _ -> publish() }
 
     fun start() {
-        if (!callbackGate.activate {
-                Shizuku.addRequestPermissionResultListener(permissionResult, mainHandler)
-                Shizuku.addBinderReceivedListenerSticky(binderReceived, mainHandler)
-                Shizuku.addBinderDeadListener(binderDead, mainHandler)
-            }, rollback = {
-                Shizuku.removeBinderReceivedListener(binderReceived)
-                Shizuku.removeBinderDeadListener(binderDead)
-                Shizuku.removeRequestPermissionResultListener(permissionResult)
-            }) return
+        if (!callbackGate.activate(
+                register = {
+                    Shizuku.addRequestPermissionResultListener(permissionResult, mainHandler)
+                    Shizuku.addBinderReceivedListenerSticky(binderReceived, mainHandler)
+                    Shizuku.addBinderDeadListener(binderDead, mainHandler)
+                },
+                rollback = {
+                    Shizuku.removeBinderReceivedListener(binderReceived)
+                    Shizuku.removeBinderDeadListener(binderDead)
+                    Shizuku.removeRequestPermissionResultListener(permissionResult)
+                },
+            )
+        ) return
         publish()
     }
 
