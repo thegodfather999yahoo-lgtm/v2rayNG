@@ -174,11 +174,11 @@ class TetherClient(context: Context) {
         try {
             Shizuku.bindUserService(args, attempt.connection)
             val bound = try {
-                withTimeout(BIND_TIMEOUT_MS) { attempt.deferred.await() }
+                withTimeout(ShizukuBindPolicy.BIND_TIMEOUT_MS) { attempt.deferred.await() }
             } catch (timeout: TimeoutCancellationException) {
                 invalidateAttempt(attempt, remove = true)
                 throw IllegalStateException(
-                    "Shizuku UserService did not connect within ${BIND_TIMEOUT_MS}ms",
+                    "Shizuku UserService did not connect within ${ShizukuBindPolicy.BIND_TIMEOUT_MS}ms. Check that Shizuku is running and inspect `adb logcat -s ShizukuServiceStarter:*` for helper startup failures.",
                     timeout,
                 )
             }
@@ -306,7 +306,6 @@ class TetherClient(context: Context) {
 
     companion object {
         private const val SERVICE_TAG = "v2rayng-hotspot"
-        private const val BIND_TIMEOUT_MS = 20_000L
         private const val RECOVERY_MARKER_KEY = "HOTSPOT_OWNED_SESSION_RECOVERY_REQUIRED"
     }
 }
