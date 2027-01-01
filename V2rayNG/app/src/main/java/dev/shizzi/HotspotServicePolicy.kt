@@ -99,6 +99,14 @@ internal object HotspotServicePolicy {
             observedUpstreams.single().matches(Regex("""testtun\d+"""))
     }
 
+    /** Remove the daemon helper only after a successful status confirms full idleness. */
+    fun shouldRemoveHelperOnExit(
+        statusKnown: Boolean,
+        sessionState: String,
+        cleanupPending: Boolean,
+    ): Boolean =
+        statusKnown && sessionState.equals("IDLE", ignoreCase = true) && !cleanupPending
+
     fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
         downstreamMayBeUp || !resourcesReleased
 
