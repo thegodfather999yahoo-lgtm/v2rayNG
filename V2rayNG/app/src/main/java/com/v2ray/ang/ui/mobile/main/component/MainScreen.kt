@@ -270,6 +270,21 @@ fun MainScreen(
                             )
                         }
                     }
+                } else if (!isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = innerPadding.calculateStartPadding(layoutDirection),
+                                top = innerPadding.calculateTopPadding(),
+                                end = innerPadding.calculateEndPadding(layoutDirection),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MainEmptyState(
+                            onAddProfile = { onAction(MainAction.ImportConfigLocal) },
+                        )
+                    }
                 }
                 MainBottomBar(
                     displayText = displayText,
