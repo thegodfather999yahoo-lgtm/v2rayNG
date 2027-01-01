@@ -5,7 +5,7 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `1d5f23db0e42faf074170fed84371898f36e5318`
+- Current recorded branch HEAD before this log update: `7689910a401f9dacddff45027276f08abfd6e9cf`
 - Status: **Shizuku helper binding, state observation, binder-loss recovery, callback lifecycle hardening, and a 35-second UserService bind deadline are committed on `hotspot-shizzi`. The timeout change aligns with Shizuku's 30-second helper-start window and Shizzi upstream's documented 35-second fix. Android Gradle tests/build, exact-HEAD CI, and POCO device validation remain pending. No APK is verified.**
 - Last updated: 2027-01-01
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, callback registration rollback, and a 35-second Shizuku UserService bind deadline. The standalone Kotlin/JVM gate harness and locale consistency checks passed in earlier source-only checks; the new bind-policy regression test has not run through Gradle, and no exact-HEAD CI run verifies the current code.
@@ -1280,3 +1280,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** visual checks on POCO X4 GT / Android 14 for narrow screens, large font scale, RTL layout, empty-profile flow, profile selection, and status updates — no physical device or emulator is connected.
 - **CI status:** `.github/workflows/hotspot-app-build.yml` is active and includes a `workflow_dispatch` trigger, but the latest exact-HEAD push query returned no run or commit status. A prior `PROJECT_STATUS.md` push commit `04c3227f560ece3678f67b117491ff3434b2d6b6` also had no associated run. Treat all current source changes as unverified until the workflow is manually dispatched or an exact-HEAD run appears and passes.
 - No Xray code, global DNS behavior, VPN profile formats, existing protocol handlers, or Hotspot IPv4/IPv6 datapath code was changed. No APK is built or verified by this update.
+
+
+## Hotspot terminal-state cleanup refinement (2027-01-01)
+
+- Rechecked the engine's `cleanupPending` definition against its terminal states. The helper can end in `ERROR` after a failed start or after VPN-loss cleanup has completed; when `cleanupPending=false`, the engine reports that no downstream or owned protected resource remains.
+- Refined `HotspotServicePolicy.shouldRemoveHelperOnExit()` to allow daemon removal only after a successful status response reports terminal `IDLE` or terminal `ERROR`, with no cleanup pending. Active and transitional states, unknown status, and any pending cleanup keep the daemon.
+- Added regression coverage for ACTIVE/STARTING/STOPPING, ERROR with pending cleanup, ERROR after cleanup completion, IDLE with pending cleanup, IDLE fully clean, and unknown status.
+- Commits: policy refinement `287bc23bdc7bdd4fa2d4ce4bffb131fdecbb3dc5`; tests `7689910a401f9dacddff45027276f08abfd6e9cf`.
+- This avoids both failure modes: accidentally removing a helper that still owns the live hotspot, and leaving a daemon running after an error whose cleanup has fully completed.
+- **Not run:** targeted JUnit tests, full Play Store unit tests, Kotlin compilation, lint, or ARM64 APK assembly — no Gradle/Android SDK runner is connected.
+- **Not run:** physical Android 14 checks for VPN loss, terminal cleanup, app-screen exit, daemon retention, and re-entry/recovery.
+- Exact-HEAD validation remains **Not run**. GitHub Actions reports the workflow as active, but the prior control-file push and source commits have no associated run/status in the available Actions queries. The repository owner must manually use the workflow's `Run workflow` action to obtain build evidence.
