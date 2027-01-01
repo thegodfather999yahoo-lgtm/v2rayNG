@@ -5,7 +5,7 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `7689910a401f9dacddff45027276f08abfd6e9cf`
+- Current recorded branch HEAD before this log update: `a9e0caa04821e9d9a5c07d519d62ac44785b5379`
 - Status: **Shizuku helper binding, state observation, binder-loss recovery, callback lifecycle hardening, and a 35-second UserService bind deadline are committed on `hotspot-shizzi`. The timeout change aligns with Shizuku's 30-second helper-start window and Shizzi upstream's documented 35-second fix. Android Gradle tests/build, exact-HEAD CI, and POCO device validation remain pending. No APK is verified.**
 - Last updated: 2027-01-01
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, callback registration rollback, and a 35-second Shizuku UserService bind deadline. The standalone Kotlin/JVM gate harness and locale consistency checks passed in earlier source-only checks; the new bind-policy regression test has not run through Gradle, and no exact-HEAD CI run verifies the current code.
@@ -1292,3 +1292,15 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** targeted JUnit tests, full Play Store unit tests, Kotlin compilation, lint, or ARM64 APK assembly — no Gradle/Android SDK runner is connected.
 - **Not run:** physical Android 14 checks for VPN loss, terminal cleanup, app-screen exit, daemon retention, and re-entry/recovery.
 - Exact-HEAD validation remains **Not run**. GitHub Actions reports the workflow as active, but the prior control-file push and source commits have no associated run/status in the available Actions queries. The repository owner must manually use the workflow's `Run workflow` action to obtain build evidence.
+
+
+## Hotspot screen visual pass (2027-01-01)
+
+- Reworked `HotspotActivity.ScreenContent()` from a plain vertical stack into Material 3 surfaces using the existing dark color scheme: title/description, live session status and state indicator, Shizuku readiness/permission card, DNS configuration card, paired Start/Stop actions, refresh control, and safety note.
+- The screen continues to use the existing localized string resources; no new string keys or locale-filter changes were introduced.
+- Removed unused layout imports after source re-fetch review.
+- Commits: screen restyle `acd787dce65a96becec153ccda42fe187f697594`; import cleanup `a9e0caa04821e9d9a5c07d519d62ac44785b5379`.
+- The earlier selected-server card and empty-profile state remain in `MainScreen`; they use existing strings and the existing import action.
+- **Not run:** Gradle unit tests, Kotlin compilation, lint, or ARM64 APK assembly on this HEAD — no local Gradle/Android SDK runner is connected, and there is no Actions run attached to the latest source commit.
+- **Not run:** POCO X4 GT / Android 14 visual validation (RTL, narrow width, font scaling), Shizuku permission flow, and active hotspot exit/re-entry behavior — no physical device or emulator execution is connected.
+- This is a source/UI update only. No APK is built or verified; no Xray, global DNS, existing VPN protocols, or dual-stack Hotspot datapath code was changed.
