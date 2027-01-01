@@ -57,7 +57,8 @@ jobs:
               models = [m for m in data.get("models", [])
                         if "generateContent" in m.get("supportedGenerationMethods", [])]
               if code != 200 or not models:
-                  summary.append(f"Gemini: FAILED during model discovery (HTTP {code}).")
+                  detail = str(data.get("error", "No API error details returned"))[:300]
+                  summary.append(f"Gemini: FAILED during model discovery (HTTP {code}) — {detail}")
                   failures += 1
               else:
                   # Prefer a Flash model when available; otherwise use the first supported model.
@@ -77,7 +78,8 @@ jobs:
                   if code == 200 and text.strip():
                       summary.append(f"Gemini: CONNECTED — real generation succeeded using {model} (HTTP 200).")
                   else:
-                      summary.append(f"Gemini: FAILED during generation using {model} (HTTP {code}).")
+                      detail = str(result.get("error", "No API error details returned"))[:300]
+                      summary.append(f"Gemini: FAILED during generation using {model} (HTTP {code}) — {detail}")
                       failures += 1
 
           # Anthropic/Claude is tested only if its own API key secret exists.
@@ -89,7 +91,8 @@ jobs:
               code, data = request("https://api.anthropic.com/v1/models?limit=20", headers)
               items = data.get("data", [])
               if code != 200 or not items:
-                  summary.append(f"Claude API: FAILED during model discovery (HTTP {code}).")
+                  detail = str(data.get("error", "No API error details returned"))[:300]
+                  summary.append(f"Claude API: FAILED during model discovery (HTTP {code}) — {detail}")
                   failures += 1
               else:
                   model = items[0]["id"]
@@ -102,7 +105,8 @@ jobs:
                   if code == 200 and result.get("content"):
                       summary.append(f"Claude API: CONNECTED — real message generation succeeded using {model} (HTTP 200).")
                   else:
-                      summary.append(f"Claude API: FAILED during message generation (HTTP {code}).")
+                      detail = str(result.get("error", "No API error details returned"))[:300]
+                      summary.append(f"Claude API: FAILED during message generation (HTTP {code}) — {detail}")
                       failures += 1
 
           print("\n".join(summary))
