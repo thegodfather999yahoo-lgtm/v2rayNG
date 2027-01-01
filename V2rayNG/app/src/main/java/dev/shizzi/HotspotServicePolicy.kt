@@ -99,13 +99,20 @@ internal object HotspotServicePolicy {
             observedUpstreams.single().matches(Regex("""testtun\d+"""))
     }
 
-    /** Remove the daemon helper only after a successful status confirms full idleness. */
+    /**
+     * Remove the daemon only after a successful status confirms a terminal state
+     * with no owned resources left to clean up. ERROR can be terminal after a
+     * failed start or after the VPN-loss cleanup worker has fully completed.
+     */
     fun shouldRemoveHelperOnExit(
         statusKnown: Boolean,
         sessionState: String,
         cleanupPending: Boolean,
-    ): Boolean =
-        statusKnown && sessionState.equals("IDLE", ignoreCase = true) && !cleanupPending
+    ): Boolean {
+        val terminal = sessionState.equals("IDLE", ignoreCase = true) ||
+            sessionState.equals("ERROR", ignoreCase = true)
+        return statusKnown && terminal && !cleanupPending
+    }
 
     fun shouldRetryCleanup(downstreamMayBeUp: Boolean, resourcesReleased: Boolean): Boolean =
         downstreamMayBeUp || !resourcesReleased
