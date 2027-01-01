@@ -1,4 +1,5 @@
 name: API connectivity check
+# Push-triggered smoke test for repository API secrets; secrets are never printed.
 
 on:
   push:
