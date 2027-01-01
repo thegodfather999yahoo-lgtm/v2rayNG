@@ -27,6 +27,7 @@ import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import dev.shizzi.ShizukuGate
 import dev.shizzi.ShizukuState
 import dev.shizzi.ShizukuStateObserver
+import dev.shizzi.HotspotServicePolicy
 import dev.shizzi.TetherClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ class HotspotActivity : BaseComponentActivity() {
     private var dnsServers by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var cleanupPending by mutableStateOf(false)
+    private var sessionStatusKnown = false
     private lateinit var stateObserver: ShizukuStateObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,6 +52,7 @@ class HotspotActivity : BaseComponentActivity() {
             runOnUiThread {
                 sessionState = "ERROR"
                 cleanupPending = true
+                sessionStatusKnown = false
                 sessionDetail = getString(R.string.hotspot_helper_disconnected_detail)
             }
         }
@@ -66,9 +69,14 @@ class HotspotActivity : BaseComponentActivity() {
     override fun onDestroy() {
         if (::stateObserver.isInitialized) stateObserver.stop()
         tetherClient.onServiceLost = null
-        // Remove an idle helper to avoid keeping a daemon process alive unnecessarily.
-        // Keep a non-idle helper alive so its VPN-loss guard and cleanup retry can finish.
-        tetherClient.unbind(remove = !cleanupPending)
+        // A daemon may own the active hotspot after this screen closes. Remove it only
+        // after a successful status RPC confirms that the session is fully idle.
+        val removeIdleHelper = HotspotServicePolicy.shouldRemoveHelperOnExit(
+            statusKnown = sessionStatusKnown,
+            sessionState = sessionState,
+            cleanupPending = cleanupPending,
+        )
+        tetherClient.unbind(remove = removeIdleHelper)
         super.onDestroy()
     }
 
@@ -154,6 +162,7 @@ class HotspotActivity : BaseComponentActivity() {
     private fun runOperation(operation: suspend () -> String) {
         if (busy) return
         lifecycleScope.launch {
+            sessionStatusKnown = false
             busy = true
             try {
                 applyStatus(operation())
@@ -177,5 +186,6 @@ class HotspotActivity : BaseComponentActivity() {
         cleanupPending = json.optBoolean("cleanupPending", sessionState != "IDLE")
         sessionDetail = json.optString("detail").takeIf(String::isNotBlank)
             ?: getString(R.string.hotspot_detail_unavailable)
+        sessionStatusKnown = true
     }
 }
