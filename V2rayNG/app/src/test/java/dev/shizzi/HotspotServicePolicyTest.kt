@@ -24,6 +24,52 @@ class HotspotServicePolicyTest {
     }
 
     @Test
+    fun helperIsNotRemovedWhenSessionStatusWasNeverConfirmed() {
+        assertFalse(
+            HotspotServicePolicy.shouldRemoveHelperOnExit(
+                statusKnown = false,
+                sessionState = "IDLE",
+                cleanupPending = false,
+            )
+        )
+    }
+
+    @Test
+    fun helperIsKeptForActiveStartingStoppingAndErrorSessions() {
+        listOf("ACTIVE", "STARTING", "STOPPING", "ERROR").forEach { state ->
+            assertFalse(
+                HotspotServicePolicy.shouldRemoveHelperOnExit(
+                    statusKnown = true,
+                    sessionState = state,
+                    cleanupPending = false,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun helperIsKeptWhileCleanupIsPendingEvenWhenStateIsIdle() {
+        assertFalse(
+            HotspotServicePolicy.shouldRemoveHelperOnExit(
+                statusKnown = true,
+                sessionState = "IDLE",
+                cleanupPending = true,
+            )
+        )
+    }
+
+    @Test
+    fun helperIsRemovedOnlyAfterConfirmedIdleStatusWithoutPendingCleanup() {
+        assertTrue(
+            HotspotServicePolicy.shouldRemoveHelperOnExit(
+                statusKnown = true,
+                sessionState = "IDLE",
+                cleanupPending = false,
+            )
+        )
+    }
+
+    @Test
     fun orphanRecoveryRequiresWifiDownstreamAndOwnedTestNetworkUpstream() {
         val owned = """
             wlan0 - TetheredState - lastError = 0
