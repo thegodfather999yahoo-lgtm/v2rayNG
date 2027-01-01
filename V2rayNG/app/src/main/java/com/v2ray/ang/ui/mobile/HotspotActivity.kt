@@ -1,17 +1,28 @@
 package com.v2ray.ang.ui.mobile
 
 import android.os.Bundle
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -84,54 +95,167 @@ class HotspotActivity : BaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
+        val colors = MaterialTheme.colorScheme
+        val statusColor = when (sessionState.uppercase()) {
+            "ACTIVE" -> colors.secondary
+            "ERROR" -> colors.error
+            else -> colors.outline
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(stringResource(R.string.hotspot_title))
-            Text(stringResource(R.string.hotspot_description))
-            Text(stringResource(R.string.hotspot_shizuku_state, shizukuLabel(shizukuState)))
-            if (shizukuState !is ShizukuState.Ready) {
-                Button(
-                    onClick = {
-                        runCatching { ShizukuGate.requestPermission() }
-                            .onFailure {
-                                sessionDetail = it.message ?: getString(R.string.hotspot_permission_request_failed)
-                            }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.hotspot_grant_permission)) }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    text = stringResource(R.string.hotspot_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.hotspot_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
             }
-            Text(stringResource(R.string.hotspot_vpn_required))
-            OutlinedTextField(
-                value = dnsServers,
-                onValueChange = { dnsServers = it },
+
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.hotspot_dns_label)) },
-                supportingText = { Text(stringResource(R.string.hotspot_dns_hint)) },
-                singleLine = true,
-                enabled = sessionState != "ACTIVE" && !busy,
-            )
-            Text(stringResource(R.string.hotspot_status, sessionStateLabel(sessionState)))
-            Text(sessionDetail)
-            Button(
-                onClick = { runOperation { tetherClient.start(dnsServers = dnsServers) } },
-                enabled = !busy && shizukuState is ShizukuState.Ready && sessionState == "IDLE",
+                shape = RoundedCornerShape(24.dp),
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.hotspot_status, sessionStateLabel(sessionState)),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(statusColor, CircleShape),
+                        )
+                    }
+                    Text(
+                        text = sessionDetail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.hotspot_vpn_required),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.secondary,
+                    )
+                }
+            }
+
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.hotspot_start)) }
-            Button(
-                onClick = { runOperation { tetherClient.stop() } },
-                enabled = !busy && shizukuState is ShizukuState.Ready && sessionState != "IDLE",
+                shape = RoundedCornerShape(22.dp),
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.hotspot_shizuku_state, shizukuLabel(shizukuState)),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurface,
+                    )
+                    if (shizukuState !is ShizukuState.Ready) {
+                        Button(
+                            onClick = {
+                                runCatching { ShizukuGate.requestPermission() }
+                                    .onFailure {
+                                        sessionDetail = it.message
+                                            ?: getString(R.string.hotspot_permission_request_failed)
+                                    }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.hotspot_grant_permission))
+                        }
+                    }
+                }
+            }
+
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.hotspot_stop)) }
-            TextButton(onClick = { refreshStatus() }, enabled = !busy) {
+                shape = RoundedCornerShape(22.dp),
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.hotspot_dns_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurface,
+                    )
+                    OutlinedTextField(
+                        value = dnsServers,
+                        onValueChange = { dnsServers = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.hotspot_dns_label)) },
+                        supportingText = { Text(stringResource(R.string.hotspot_dns_hint)) },
+                        singleLine = true,
+                        enabled = sessionState != "ACTIVE" && !busy,
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { runOperation { tetherClient.start(dnsServers = dnsServers) } },
+                    enabled = !busy && shizukuState is ShizukuState.Ready && sessionState == "IDLE",
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text(stringResource(R.string.hotspot_start))
+                }
+                OutlinedButton(
+                    onClick = { runOperation { tetherClient.stop() } },
+                    enabled = !busy && shizukuState is ShizukuState.Ready && sessionState != "IDLE",
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text(stringResource(R.string.hotspot_stop))
+                }
+            }
+
+            TextButton(
+                onClick = { refreshStatus() },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(stringResource(R.string.hotspot_refresh))
             }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.hotspot_safety_note))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surfaceVariant.copy(alpha = 0.5f),
+            ) {
+                Text(
+                    text = stringResource(R.string.hotspot_safety_note),
+                    modifier = Modifier.padding(14.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 
