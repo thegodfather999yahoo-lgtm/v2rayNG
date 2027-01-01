@@ -1304,3 +1304,12 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** Gradle unit tests, Kotlin compilation, lint, or ARM64 APK assembly on this HEAD — no local Gradle/Android SDK runner is connected, and there is no Actions run attached to the latest source commit.
 - **Not run:** POCO X4 GT / Android 14 visual validation (RTL, narrow width, font scaling), Shizuku permission flow, and active hotspot exit/re-entry behavior — no physical device or emulator execution is connected.
 - This is a source/UI update only. No APK is built or verified; no Xray, global DNS, existing VPN protocols, or dual-stack Hotspot datapath code was changed.
+
+
+## API connectivity verification setup — 2027-01-01
+
+- Added `.github/workflows/api-connectivity-check.yml` to test a real Gemini text-generation request using the repository Actions secret `GEMINI_API_KEY`; the workflow discovers a currently listed model supporting `generateContent` instead of hard-coding a retired model ID.
+- The same workflow optionally tests Anthropic/Claude API access when `ANTHROPIC_API_KEY` is configured. It never prints either secret.
+- Workflow commit on `collab/api-connectivity-check`: `32ab1eb70e6105bbee1439e46d456ba370aa468f`. Workflow also added to default branch `master` in commit `9e3fa883d7ec932e7e568d6eee7b6c01c099bcec` so Actions can run from the default branch.
+- Verification: GitHub's commit-workflow-runs query returned no run for the push commit at check time. Therefore neither Gemini nor Claude API credentials are yet confirmed working. Secret existence/values cannot be inspected through this connector. Next step is to run **Actions → API connectivity check → Run workflow** and inspect the summary.
+- No Android build, app behavior, or Hotspot runtime validation was performed by this API-check setup.
