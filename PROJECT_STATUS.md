@@ -5,10 +5,10 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `a9e0caa04821e9d9a5c07d519d62ac44785b5379`
-- Status: **Shizuku helper binding, state observation, binder-loss recovery, callback lifecycle hardening, and a 35-second UserService bind deadline are committed on `hotspot-shizzi`. The timeout change aligns with Shizuku's 30-second helper-start window and Shizzi upstream's documented 35-second fix. Android Gradle tests/build, exact-HEAD CI, and POCO device validation remain pending. No APK is verified.**
+- Current recorded branch HEAD before this log update: `0a57c93a15595459595f6ab74a3505009a50012a`
+- Status: **Source integration is active on `hotspot-shizzi`: Shizuku-backed VPN-only Hotspot, dual-stack datapath, lifecycle hardening, selected-server home summary, first-run import state, and a redesigned Hotspot screen are committed. Regression tests were added for helper lifetime decisions. Exact-HEAD Android build/lint/CI and POCO device validation remain pending; no current APK is verified.**
 - Last updated: 2027-01-01
-- Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, callback registration rollback, and a 35-second Shizuku UserService bind deadline. The standalone Kotlin/JVM gate harness and locale consistency checks passed in earlier source-only checks; the new bind-policy regression test has not run through Gradle, and no exact-HEAD CI run verifies the current code.
+- Latest continuation: the home screen now shows the selected profile's protocol/endpoint/connection state and a tappable first-run import state; the Hotspot screen has a card-based Material 3 layout. Hotspot helper removal now requires a successful terminal status with no pending cleanup, with regression cases for idle/error/active/transitional states. The underlying engine binds TCP/UDP dials to the active VPN Network, rejects unbound dials, monitors VPN loss, and keeps IPv4/IPv6 paths. These are source-reviewed changes only; new Gradle test/build/lint and exact-HEAD Actions results are not available, and no APK/device behavior is verified.
 
 ---
 
