@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.mobile.main.component
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +57,9 @@ fun MainScreen(
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
+    val selectedGroupServers by mainViewModel.serversForGroup(uiState.selectedGroupId)
+        .collectAsStateWithLifecycle()
+    val selectedProfile = selectedGroupServers.firstOrNull { it.guid == selectedGuid }?.profile
 
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -209,6 +213,13 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
+                        selectedProfile?.let { profile ->
+                            MainSelectedServerCard(
+                                profile = profile,
+                                isRunning = isRunning,
+                                statusText = displayText,
+                            )
+                        }
                         if (groups.size > 1) {
                             GroupTabBar(
                                 groups = groups,
@@ -227,7 +238,7 @@ fun MainScreen(
 
                         HorizontalPager(
                             state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                             userScrollEnabled = true,
                             beyondViewportPageCount = 1,
                             key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
