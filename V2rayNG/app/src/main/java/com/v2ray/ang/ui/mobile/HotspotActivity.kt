@@ -42,6 +42,7 @@ class HotspotActivity : BaseComponentActivity() {
     private var dnsServers by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var cleanupPending by mutableStateOf(false)
+    @Volatile
     private var sessionStatusKnown = false
     private lateinit var stateObserver: ShizukuStateObserver
 
@@ -49,10 +50,11 @@ class HotspotActivity : BaseComponentActivity() {
         super.onCreate(savedInstanceState)
         sessionDetail = getString(R.string.hotspot_initial_detail)
         tetherClient.onServiceLost = {
+            // Fence stale IDLE status immediately, before the UI callback is queued.
+            sessionStatusKnown = false
             runOnUiThread {
                 sessionState = "ERROR"
                 cleanupPending = true
-                sessionStatusKnown = false
                 sessionDetail = getString(R.string.hotspot_helper_disconnected_detail)
             }
         }
