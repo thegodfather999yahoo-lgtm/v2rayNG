@@ -35,8 +35,8 @@ class HotspotServicePolicyTest {
     }
 
     @Test
-    fun helperIsKeptForActiveStartingStoppingAndErrorSessions() {
-        listOf("ACTIVE", "STARTING", "STOPPING", "ERROR").forEach { state ->
+    fun helperIsKeptForActiveAndTransitionalSessions() {
+        listOf("ACTIVE", "STARTING", "STOPPING").forEach { state ->
             assertFalse(
                 HotspotServicePolicy.shouldRemoveHelperOnExit(
                     statusKnown = true,
@@ -45,6 +45,28 @@ class HotspotServicePolicyTest {
                 )
             )
         }
+    }
+
+    @Test
+    fun helperIsKeptForErrorWhenCleanupIsPending() {
+        assertFalse(
+            HotspotServicePolicy.shouldRemoveHelperOnExit(
+                statusKnown = true,
+                sessionState = "ERROR",
+                cleanupPending = true,
+            )
+        )
+    }
+
+    @Test
+    fun helperIsRemovedAfterTerminalErrorWhenNoCleanupRemains() {
+        assertTrue(
+            HotspotServicePolicy.shouldRemoveHelperOnExit(
+                statusKnown = true,
+                sessionState = "ERROR",
+                cleanupPending = false,
+            )
+        )
     }
 
     @Test
