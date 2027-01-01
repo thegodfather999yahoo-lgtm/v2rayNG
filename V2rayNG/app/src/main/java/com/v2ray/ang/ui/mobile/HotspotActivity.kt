@@ -24,10 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import dev.shizzi.HotspotServicePolicy
 import dev.shizzi.ShizukuGate
 import dev.shizzi.ShizukuState
 import dev.shizzi.ShizukuStateObserver
-import dev.shizzi.HotspotServicePolicy
 import dev.shizzi.TetherClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
