@@ -5,9 +5,9 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `b780412dfeb49e13a55ca3452ae7e0647f2c656e`
+- Current recorded branch HEAD before this log update: `670f0b909f9d0b5c30376b5da6a42a2ce0fbc7ff`
 - Status: **Shizuku helper binding, state observation, binder-loss recovery, callback lifecycle hardening, and a 35-second UserService bind deadline are committed on `hotspot-shizzi`. The timeout change aligns with Shizuku's 30-second helper-start window and Shizzi upstream's documented 35-second fix. Android Gradle tests/build, exact-HEAD CI, and POCO device validation remain pending. No APK is verified.**
-- Last updated: 2026-12-31
+- Last updated: 2027-01-01
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, callback registration rollback, and a 35-second Shizuku UserService bind deadline. The standalone Kotlin/JVM gate harness and locale consistency checks passed in earlier source-only checks; the new bind-policy regression test has not run through Gradle, and no exact-HEAD CI run verifies the current code.
 
 ---
@@ -1250,3 +1250,18 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** exact-HEAD GitHub Actions validation — no push run or commit status was returned for source HEAD `05c78664c5121316bc7f1a6477845be8dad5b3df` when checked. The workflow is configured to run on relevant source pushes, but configuration is not evidence of execution.
 - **Not run:** POCO X4 GT / Android 14 runtime checks for Shizuku 13.6.0+, IPv4/IPv6 client traffic, VPN disconnect fail-closed behavior, binder death/recovery, and hotspot cleanup. No physical device or emulator is connected.
 - This is a source-level implementation update, not a verified APK. Phase 3 remains open until the exact-HEAD Go/Android CI and physical-device tests pass.
+
+
+## Phase 3 continuation — retain active Shizuku daemon when Hotspot screen closes (2027-01-01)
+
+- Re-reviewed the exact branch HEAD and the Shizuku helper lifetime across `HotspotActivity.onDestroy()`, `TetherClient.unbind()`, and `TetherService.destroy()`.
+- Found a service-lifecycle defect: the activity passed `remove = !cleanupPending` when unbinding. A normal active session has `cleanupPending=false`, so leaving the screen requested removal of the daemon UserService and could stop an otherwise active hotspot. This contradicted the documented requirement that the helper survive navigation while it owns a live session.
+- Added `HotspotServicePolicy.shouldRemoveHelperOnExit()`: remove the helper only after a successful status response confirms `IDLE` and `cleanupPending=false`.
+- Updated `HotspotActivity` to mark status as unknown before each RPC and after binder loss, mark it known only after a valid status JSON response, and keep the daemon on exit for active, transitional, error, unknown, or cleanup-pending states.
+- Added JUnit regression cases covering unknown status, ACTIVE/STARTING/STOPPING/ERROR, IDLE with pending cleanup, and confirmed IDLE without pending cleanup.
+- Commits: policy `c72861528ce53436e822ef7e00a8a73cb9f62e2b`; tests `d25c3fb1ddc6ff1210b7fe97de9e94d83c877904`; activity integration `670f0b909f9d0b5c30376b5da6a42a2ce0fbc7ff`.
+- Exact source re-fetch confirmed the new predicate and tests are present and that the activity no longer removes the helper solely because cleanup is not pending.
+- The configured `hotspot-app-build.yml` push trigger watches `PROJECT_STATUS.md`; this control-file update is intended to request exact-HEAD Go/Android CI, including unit tests, Kotlin compilation, lint, ARM64 APK assembly, and archive/minSdk inspection. A triggered run is not a pass; record its actual result separately.
+- **Not run:** local `./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:lintPlaystoreDebug :app:assemblePlaystoreDebug` — this connected session has no checked-out Gradle worktree or Android SDK runner.
+- **Not run:** physical POCO X4 GT/Android 14 Shizuku tests for leaving the screen during an active hotspot, stopping after returning, binder loss, VPN loss, and cleanup retry — no device/emulator execution channel is connected.
+- No Xray code, global DNS behavior, VPN profile formats, existing protocol handlers, or Hotspot IPv4/IPv6 datapath code was changed. No APK is yet verified.
