@@ -5,7 +5,7 @@
 
 - Repository: https://github.com/thegodfather999yahoo-lgtm/v2rayNG
 - Working branch: `hotspot-shizzi`
-- Current recorded branch HEAD before this log update: `670f0b909f9d0b5c30376b5da6a42a2ce0fbc7ff`
+- Current recorded branch HEAD before this log update: `1d5f23db0e42faf074170fed84371898f36e5318`
 - Status: **Shizuku helper binding, state observation, binder-loss recovery, callback lifecycle hardening, and a 35-second UserService bind deadline are committed on `hotspot-shizzi`. The timeout change aligns with Shizuku's 30-second helper-start window and Shizzi upstream's documented 35-second fix. Android Gradle tests/build, exact-HEAD CI, and POCO device validation remain pending. No APK is verified.**
 - Last updated: 2027-01-01
 - Latest continuation: the in-app Hotspot Activity is registered in the manifest and reachable from the navigation drawer; Shizuku binding/service/state-observer code and the VPN-bound Go datapath are present. Recent hardening covers delayed tether-start callbacks, worker shutdown, binder lifecycle, coroutine cancellation, traffic-counter cleanup, callback registration rollback, and a 35-second Shizuku UserService bind deadline. The standalone Kotlin/JVM gate harness and locale consistency checks passed in earlier source-only checks; the new bind-policy regression test has not run through Gradle, and no exact-HEAD CI run verifies the current code.
@@ -1265,3 +1265,18 @@ Inspection of failed run `50387427318` confirms the native HEV build, combined X
 - **Not run:** local `./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:lintPlaystoreDebug :app:assemblePlaystoreDebug` — this connected session has no checked-out Gradle worktree or Android SDK runner.
 - **Not run:** physical POCO X4 GT/Android 14 Shizuku tests for leaving the screen during an active hotspot, stopping after returning, binder loss, VPN loss, and cleanup retry — no device/emulator execution channel is connected.
 - No Xray code, global DNS behavior, VPN profile formats, existing protocol handlers, or Hotspot IPv4/IPv6 datapath code was changed. No APK is yet verified.
+
+
+## Main screen visual pass — selected server and empty state (2027-01-01)
+
+- Added `MainSelectedServerCard.kt` to display the selected profile name, protocol, endpoint, and current connection status using the existing tunnel color scheme.
+- Connected the card to `MainViewModel.serversForGroup(selectedGroupId)`; the selected profile is resolved by its stable server GUID. Existing group tabs, profile pager, reorder behavior, and floating connect/test bar remain in place. The pager now takes the remaining vertical space below the summary card.
+- Added `MainEmptyState.kt`: when loading has finished and no profile groups exist, the tappable empty-state surface opens the existing local configuration import flow.
+- Reused existing localized resources (`acc_selected_server`, `connection_connected_tv`, `connection_not_connected`, and `app_tile_first_use`). No new resource keys or locale-filter changes were needed.
+- Relevant commits: selected-server card `fa89cf6b4244591db87f2f78cd8a8ba11ada2d9d`; main-screen card integration `89b9f5bf67e96a34853592dcad99b004c7f71efe`; empty-state component `7c35c4b57a8014dd0e229be0a4b8b83d88ed1008`; empty-state integration `1d5f23db0e42faf074170fed84371898f36e5318`.
+- Supporting lifecycle fix: the Hotspot helper exit decision is now based on confirmed idle status, with a volatile status-known fence on binder loss. Commits `c72861528ce53436e822ef7e00a8a73cb9f62e2b`, `d25c3fb1ddc6ff1210b7fe97de9e94d83c877904`, `670f0b909f9d0b5c30376b5da6a42a2ce0fbc7ff`, and `16d85b6c4acf963ba95fd0f7db9cef976717532b`.
+- Import ordering was kept consistent in the touched Kotlin files; no agent instruction files were modified.
+- **Not run:** `cd V2rayNG && ./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:lintPlaystoreDebug :app:assemblePlaystoreDebug` — no local Gradle/Android SDK runner is connected.
+- **Not run:** visual checks on POCO X4 GT / Android 14 for narrow screens, large font scale, RTL layout, empty-profile flow, profile selection, and status updates — no physical device or emulator is connected.
+- **CI status:** `.github/workflows/hotspot-app-build.yml` is active and includes a `workflow_dispatch` trigger, but the latest exact-HEAD push query returned no run or commit status. A prior `PROJECT_STATUS.md` push commit `04c3227f560ece3678f67b117491ff3434b2d6b6` also had no associated run. Treat all current source changes as unverified until the workflow is manually dispatched or an exact-HEAD run appears and passes.
+- No Xray code, global DNS behavior, VPN profile formats, existing protocol handlers, or Hotspot IPv4/IPv6 datapath code was changed. No APK is built or verified by this update.
