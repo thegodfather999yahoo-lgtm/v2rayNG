@@ -1,0 +1,113 @@
+name: API connectivity check
+
+on:
+  push:
+    branches:
+      - collab/api-connectivity-check
+    paths:
+      - .github/workflows/api-connectivity-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Test Gemini and optional Anthropic API credentials
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+
+          def request(url, headers, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(url, data=data, headers=headers,
+                                           method="GET" if payload is None else "POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=35) as response:
+                      return response.status, json.loads(response.read().decode())
+              except urllib.error.HTTPError as e:
+                  try:
+                      detail = json.loads(e.read().decode())
+                      message = detail.get("error", {}).get("message", "HTTP error")
+                  except Exception:
+                      message = "HTTP error"
+                  return e.code, {"error": message}
+
+          failures = 0
+          summary = []
+
+          # Gemini: discover a currently listed model that supports generateContent,
+          # then make a tiny real generation request. Never print the API key.
+          key = os.getenv("GEMINI_API_KEY", "")
+          if not key:
+              summary.append("Gemini: NOT CONFIGURED — repository secret GEMINI_API_KEY is missing or unavailable to this workflow.")
+              failures += 1
+          else:
+              code, data = request(
+                  "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",
+                  {"x-goog-api-key": key}
+              )
+              models = [m for m in data.get("models", [])
+                        if "generateContent" in m.get("supportedGenerationMethods", [])]
+              if code != 200 or not models:
+                  summary.append(f"Gemini: FAILED during model discovery (HTTP {code}).")
+                  failures += 1
+              else:
+                  # Prefer a Flash model when available; otherwise use the first supported model.
+                  models.sort(key=lambda m: ("flash" not in m.get("name", "").lower(),
+                                             m.get("name", "")))
+                  model = models[0]["name"]
+                  code, result = request(
+                      f"https://generativelanguage.googleapis.com/v1beta/{model}:generateContent",
+                      {"x-goog-api-key": key, "Content-Type": "application/json"},
+                      {"contents": [{"parts": [{"text": "Reply with exactly: GEMINI_OK"}]}],
+                       "generationConfig": {"maxOutputTokens": 16}}
+                  )
+                  candidates = result.get("candidates", [])
+                  parts = (candidates[0].get("content", {}).get("parts", [])
+                           if candidates else [])
+                  text = " ".join(p.get("text", "") for p in parts)
+                  if code == 200 and text.strip():
+                      summary.append(f"Gemini: CONNECTED — real generation succeeded using {model} (HTTP 200).")
+                  else:
+                      summary.append(f"Gemini: FAILED during generation using {model} (HTTP {code}).")
+                      failures += 1
+
+          # Anthropic/Claude is tested only if its own API key secret exists.
+          akey = os.getenv("ANTHROPIC_API_KEY", "")
+          if not akey:
+              summary.append("Claude API: NOT CONFIGURED — add ANTHROPIC_API_KEY to repository Actions secrets to test it. This does not affect the Gemini result.")
+          else:
+              headers = {"x-api-key": akey, "anthropic-version": "2023-06-01"}
+              code, data = request("https://api.anthropic.com/v1/models?limit=20", headers)
+              items = data.get("data", [])
+              if code != 200 or not items:
+                  summary.append(f"Claude API: FAILED during model discovery (HTTP {code}).")
+                  failures += 1
+              else:
+                  model = items[0]["id"]
+                  code, result = request(
+                      "https://api.anthropic.com/v1/messages",
+                      {**headers, "Content-Type": "application/json"},
+                      {"model": model, "max_tokens": 16,
+                       "messages": [{"role": "user", "content": "Reply with exactly: CLAUDE_OK"}]}
+                  )
+                  if code == 200 and result.get("content"):
+                      summary.append(f"Claude API: CONNECTED — real message generation succeeded using {model} (HTTP 200).")
+                  else:
+                      summary.append(f"Claude API: FAILED during message generation (HTTP {code}).")
+                      failures += 1
+
+          print("\n".join(summary))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## AI API connectivity\n\n")
+              f.write("\n".join(f"- {line}" for line in summary))
+              f.write("\n")
+          sys.exit(1 if failures else 0)
+          PY
